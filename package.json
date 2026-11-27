@@ -1,0 +1,31 @@
+{
+  "name": "talento",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TALENTO - AI-Powered Interview, Assessment & Candidate Intelligence Platform",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm --workspace=shared run build && npm --workspace=backend run build && npm --workspace=frontend run build",
+    "build:shared": "npm --workspace=shared run build",
+    "build:backend": "npm --workspace=backend run build",
+    "build:frontend": "npm --workspace=frontend run build",
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "test:auth": "tsx backend/tests/auth.test.ts",
+    "test": "npm --workspace=backend run test --if-present",
+    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck"
+  },
+  "keywords": [
+    "ai-interviews",
+    "recruitment",
+    "proctoring",
+    "candidate-intelligence",
+    "talent-assessment"
+  ],
+  "author": "TALENTO Engineering Team",
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,890 @@
+// TALENTO - Enterprise Prisma Database Schema
+// PostgreSQL Normalized Database Schema with 21 relational models
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -------------------------------------------------------------
+// ENUMS
+// -------------------------------------------------------------
+
+enum UserRole {
+  ADMIN
+  RECRUITER
+  CANDIDATE
+}
+
+enum AssessmentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+  PAUSED
+}
+
+enum RoundType {
+  // Official Standardized Six-Round AI Recruitment Framework
+  RESUME_SCREENING
+  APTITUDE_ASSESSMENT
+  TECHNICAL_INTERVIEW
+  BEHAVIORAL_INTERVIEW
+  MANAGERIAL_PRACTICAL
+  FINAL_HR
+
+  // Backward-Compatible Legacy Round Identifiers
+  RECRUITER_SCREEN
+  HIRING_MANAGER
+  TECHNICAL_SKILLS
+  PANEL_FINAL
+  CUSTOM
+}
+
+enum QuestionType {
+  THEORETICAL
+  SCENARIO_BASED
+  PRACTICAL_CODING
+  SYSTEM_DESIGN
+  BEHAVIORAL
+  MULTIPLE_CHOICE
+  MULTIPLE_SELECT
+  TRUE_FALSE
+  NUMERICAL
+  SHORT_ANSWER
+}
+
+enum AnswerMode {
+  TEXT
+  CODE
+  VOICE
+  DRAWING
+}
+
+enum AttemptStatus {
+  INVITED
+  IN_PROGRESS
+  COMPLETED
+  SUBMITTED
+  EXPIRED
+  REVOKED
+}
+
+enum SessionStatus {
+  INITIALIZED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  TERMINATED_TIMEOUT
+}
+
+enum MessageRole {
+  SYSTEM
+  AI
+  CANDIDATE
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum IncidentType {
+  TAB_SWITCH
+  WINDOW_BLUR
+  FULLSCREEN_EXIT
+  FACE_NOT_DETECTED
+  MULTIPLE_FACES
+  LOOKING_AWAY
+  WEBCAM_DISCONNECTED
+  MIC_DISCONNECTED
+  DEVICE_UNAVAILABLE
+}
+
+enum RecruiterDecision {
+  ADVANCE
+  HIRE
+  HOLD
+  REJECT
+}
+
+enum RoundState {
+  LOCKED
+  AVAILABLE
+  IN_PROGRESS
+  SUBMITTED
+  UNDER_REVIEW
+  PASSED
+  FAILED
+  WAIVED
+  EXPIRED
+}
+
+enum ConsentStatus {
+  GRANTED
+  REVOKED
+  ACCOMMODATION_REQUESTED
+}
+
+
+
+// -------------------------------------------------------------
+// 1. ORGANIZATIONS
+// -------------------------------------------------------------
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  domain      String?
+  settings    Json?    // e.g., default proctoring policy, retention policy
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  recruiters  Recruiter[]
+  assessments Assessment[]
+  auditLogs   AuditLog[]
+
+  @@map("organizations")
+}
+
+// -------------------------------------------------------------
+// 2. USERS
+// -------------------------------------------------------------
+model User {
+  id             String       @id @default(uuid())
+  email          String       @unique
+  passwordHash   String
+  role           UserRole     @default(RECRUITER)
+  firstName      String
+  lastName       String
+  organizationId String?
+  isActive       Boolean      @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recruiter      Recruiter?
+  candidate      Candidate?
+  createdAssessments Assessment[] @relation("AssessmentCreator")
+  auditLogs      AuditLog[]
+  overriddenRounds CandidateRoundStatus[] @relation("RoundOverrideUser")
+  reviewedProctoringEvents ProctoringEvent[] @relation("ProctorReviewedUser")
+  overriddenEvaluations EvaluationResult[] @relation("EvaluationOverriddenUser")
+  reviewedProfiles CandidateIntelligenceProfile[] @relation("ProfileReviewedBy")
+  hiringDecisions RecruiterHiringDecision[]
+
+  @@index([email])
+  @@index([organizationId])
+  @@map("users")
+}
+
+// -------------------------------------------------------------
+// 3. RECRUITERS
+// -------------------------------------------------------------
+model Recruiter {
+  id             String       @id @default(uuid())
+  userId         String       @unique
+  organizationId String
+  department     String?
+  title          String?
+  permissions    Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recruiterNotes RecruiterNote[]
+
+  @@map("recruiters")
+}
+
+// -------------------------------------------------------------
+// 4. CANDIDATES
+// -------------------------------------------------------------
+model Candidate {
+  id              String       @id @default(uuid())
+  userId          String?      @unique
+  email           String       @unique
+  firstName       String
+  lastName        String
+  phone           String?
+  resumeUrl       String?
+  resumeText      String?      // Extracted raw resume text
+  parsedSkills    Json?        // Array of parsed skills, years, levels
+  experienceYears Float?
+  education       Json?        // Degrees, institutions, graduation dates
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user            User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  invitations     AssessmentInvitation[]
+  attempts        CandidateAttempt[]
+  consents        CandidateConsent[]
+  questionHistory QuestionHistory[]
+  recruiterNotes  RecruiterNote[]
+  proctoringEvents ProctoringEvent[]
+  intelligenceProfiles CandidateIntelligenceProfile[]
+
+  @@index([email])
+  @@map("candidates")
+}
+
+// -------------------------------------------------------------
+// 5. ASSESSMENTS
+// -------------------------------------------------------------
+model Assessment {
+  id              String            @id @default(uuid())
+  organizationId  String
+  createdById     String
+  title           String
+  role            String
+  topic           String
+  jobDescription  String?
+  requiredSkills  Json?             // Array of skill strings
+  experienceLevel String            // e.g. "Fresher", "Intermediate", "Senior", "Lead"
+  difficulty      String            // e.g. "Beginner", "Intermediate", "Advanced"
+  durationMinutes Int               @default(60)
+  totalRounds     Int               @default(6)
+  version         Int               @default(1)
+  status          AssessmentStatus  @default(DRAFT)
+  settings        Json?             // Passing threshold, retake policy, proctor thresholds
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy       User              @relation("AssessmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  rounds          AssessmentRound[]
+  questions       AssessmentQuestion[]
+  invitations     AssessmentInvitation[]
+  attempts        CandidateAttempt[]
+  rubrics         CompetencyRubric[]
+  recruiterNotes  RecruiterNote[]
+  intelligenceProfiles CandidateIntelligenceProfile[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("assessments")
+}
+
+// -------------------------------------------------------------
+// 6. ASSESSMENT INVITATIONS
+// -------------------------------------------------------------
+model AssessmentInvitation {
+  id           String        @id @default(uuid())
+  assessmentId String
+  candidateId  String
+  inviteToken  String        @unique
+  accessCode   String        @unique
+  expiresAt    DateTime
+  maxAttempts  Int           @default(1)
+  attemptsUsed Int           @default(0)
+  status       AttemptStatus @default(INVITED)
+  invitedAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  assessment   Assessment    @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  candidate    Candidate     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  attempts     CandidateAttempt[]
+  consents     CandidateConsent[]
+
+  @@index([inviteToken])
+  @@index([accessCode])
+  @@map("assessment_invitations")
+}
+
+// -------------------------------------------------------------
+// 7. ASSESSMENT ROUNDS
+// -------------------------------------------------------------
+model AssessmentRound {
+  id                 String             @id @default(uuid())
+  assessmentId       String
+  roundOrder         Int
+  roundType          RoundType          @default(RECRUITER_SCREEN)
+  title              String
+  description        String?
+  timerMinutes       Int                @default(15)
+  questionCount      Int                @default(5)
+  passingScore       Float              @default(70.0)
+  weight             Float              @default(25.0) // % contribution to overall score
+  isMandatory        Boolean            @default(true)
+  mustPassToContinue Boolean            @default(false)
+  requiresManualReview Boolean          @default(false)
+  allowedAnswerModes Json?              // Array: ["TEXT", "CODE", "VOICE", "DRAWING"]
+  config             Json?              // Round specific prompts or AI instructions
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  assessment         Assessment         @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  questions          AssessmentQuestion[]
+  sessions           InterviewSession[]
+  rubrics            CompetencyRubric[]
+  evaluationResults  EvaluationResult[]
+  questionHistory    QuestionHistory[]
+  roundStatuses      CandidateRoundStatus[]
+
+  @@unique([assessmentId, roundOrder])
+  @@map("assessment_rounds")
+}
+
+// -------------------------------------------------------------
+// 8. ASSESSMENT QUESTIONS
+// -------------------------------------------------------------
+model AssessmentQuestion {
+  id                  String             @id @default(uuid())
+  assessmentId        String
+  roundId             String
+  questionText        String
+  topic               String
+  skill               String
+  subtopic            String?
+  difficulty          String             @default("Intermediate")
+  questionType        QuestionType       @default(THEORETICAL)
+  expectedConcepts    Json?              // Array of key concepts required in answer
+  options             Json?              // Array of choices for multiple choice / select
+  correctAnswers      Json?              // Array of correct option keys or numerical values
+  negativeMarking     Float?             @default(0.0) // Penalty for incorrect objective answers
+  category            String?            // e.g. LOGICAL_REASONING, QUANTITATIVE, VERBAL
+  evaluationRubric    Json?              // Specific grading guidelines
+  semanticFingerprint String             // Normalized hash/embedding representation
+  variantGroupId      String?            // Groups semantically equivalent questions
+  parentQuestionId    String?            // Source question if this is a variant
+  similarityScore     Float?             // Cosine similarity relative to base/parent
+  uncertainReviewStatus String?          // PENDING_ADMIN_REVIEW, APPROVED, REJECTED
+  status              String             @default("APPROVED") // APPROVED, DRAFT, REJECTED, ARCHIVED
+  allowedModes        Json?              // Allowed answer modes e.g. ["TEXT", "VOICE"]
+  timeLimitSeconds    Int?               @default(300)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  assessment          Assessment         @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  round               AssessmentRound    @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  variantGroup        QuestionVariant?   @relation(fields: [variantGroupId], references: [id], onDelete: SetNull)
+  parentQuestion      AssessmentQuestion? @relation("QuestionVariants", fields: [parentQuestionId], references: [id], onDelete: SetNull)
+  derivedVariants     AssessmentQuestion[] @relation("QuestionVariants")
+  answers             CandidateAnswer[]
+  drawings            CandidateDrawing[]
+  history             QuestionHistory[]
+
+  @@index([assessmentId])
+  @@index([roundId])
+  @@index([semanticFingerprint])
+  @@map("assessment_questions")
+}
+
+// -------------------------------------------------------------
+// 9. QUESTION VARIANTS
+// -------------------------------------------------------------
+model QuestionVariant {
+  id                  String             @id @default(uuid())
+  variantGroupName    String
+  primaryConcept      String
+  skill               String
+  topic               String
+  baseQuestionText    String
+  difficulty          String
+  metadata            Json?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  questions           AssessmentQuestion[]
+  historyEntries      QuestionHistory[]
+
+  @@map("question_variants")
+}
+
+// -------------------------------------------------------------
+// 10. QUESTION HISTORY (Anti-Repetition Engine)
+// -------------------------------------------------------------
+model QuestionHistory {
+  id             String          @id @default(uuid())
+  candidateId    String
+  questionId     String?
+  variantGroupId String?
+  assessmentId   String
+  roundId        String
+  attemptNumber  Int             @default(1)
+  wasAnswered    Boolean         @default(true)
+  scoreAchieved  Float?
+  askedAt        DateTime        @default(now())
+
+  candidate      Candidate       @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  question       AssessmentQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  variantGroup   QuestionVariant? @relation(fields: [variantGroupId], references: [id], onDelete: SetNull)
+  round          AssessmentRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, questionId])
+  @@index([candidateId, variantGroupId])
+  @@map("question_history")
+}
+
+// -------------------------------------------------------------
+// 11. CANDIDATE ATTEMPTS
+// -------------------------------------------------------------
+model CandidateAttempt {
+  id                   String             @id @default(uuid())
+  invitationId         String
+  candidateId          String
+  assessmentId         String
+  attemptNumber        Int                @default(1)
+  status               AttemptStatus      @default(IN_PROGRESS)
+  currentRoundOrder    Int                @default(1)
+  startedAt            DateTime           @default(now())
+  submittedAt          DateTime?
+  totalScore           Float?
+  passingStatus        Boolean?
+  configVersion        Int                @default(1)
+  configSnapshot       Json?              // Frozen snapshot of assessment rounds, rules, thresholds
+  proctoringFlagsCount Int                @default(0)
+  integrityScore       Float?             @default(100.0)
+  hrDetails            Json?              // Final HR Round administrative details (compensation, notice, availability)
+  metadata             Json?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  invitation           AssessmentInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  candidate            Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  assessment           Assessment         @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  sessions             InterviewSession[]
+  roundStatuses        CandidateRoundStatus[]
+  evaluationResults    EvaluationResult[]
+  proctoringEvents     ProctoringEvent[]
+  recruiterNotes       RecruiterNote[]
+  consents             CandidateConsent[]
+  intelligenceProfile  CandidateIntelligenceProfile?
+  hiringDecisions      RecruiterHiringDecision[]
+
+  @@index([candidateId])
+  @@index([assessmentId])
+  @@index([invitationId])
+  @@index([status])
+  @@map("candidate_attempts")
+}
+
+// -------------------------------------------------------------
+// 11.1 CANDIDATE ROUND STATUSES (State Machine & Overrides)
+// -------------------------------------------------------------
+model CandidateRoundStatus {
+  id                    String            @id @default(uuid())
+  attemptId             String
+  roundId               String
+  roundOrder            Int
+  status                RoundState        @default(LOCKED)
+  score                 Float?
+  passingScore          Float             @default(70.0)
+  mustPassToContinue    Boolean           @default(false)
+  isMandatory           Boolean           @default(true)
+  requiresManualReview  Boolean           @default(false)
+  originalAiScore       Float?
+  originalStatus        RoundState?
+  isOverridden          Boolean           @default(false)
+  overrideReason        String?
+  overriddenById        String?
+  overriddenAt          DateTime?
+  startedAt             DateTime?
+  submittedAt           DateTime?
+  completedAt           DateTime?
+  feedback              String?
+  evaluationDetails     Json?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  attempt               CandidateAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  round                 AssessmentRound   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  overriddenBy          User?             @relation("RoundOverrideUser", fields: [overriddenById], references: [id], onDelete: SetNull)
+
+  @@unique([attemptId, roundId])
+  @@index([attemptId])
+  @@index([roundId])
+  @@index([status])
+  @@map("candidate_round_statuses")
+}
+
+
+// -------------------------------------------------------------
+// 12. INTERVIEW SESSIONS
+// -------------------------------------------------------------
+model InterviewSession {
+  id                   String             @id @default(uuid())
+  attemptId            String
+  roundId              String
+  currentQuestionIndex Int                @default(0)
+  startedAt            DateTime           @default(now())
+  expiresAt            DateTime           // Server-authoritative hard deadline
+  completedAt          DateTime?
+  status               SessionStatus      @default(ACTIVE)
+  conversationState    Json?              // Context memory for AI Q&A
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  attempt              CandidateAttempt   @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  round                AssessmentRound    @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  messages             InterviewMessage[]
+  answers              CandidateAnswer[]
+  drawings             CandidateDrawing[]
+
+  @@index([attemptId])
+  @@index([roundId])
+  @@map("interview_sessions")
+}
+
+// -------------------------------------------------------------
+// 13. INTERVIEW MESSAGES
+// -------------------------------------------------------------
+model InterviewMessage {
+  id          String           @id @default(uuid())
+  sessionId   String
+  role        MessageRole
+  content     String
+  audioUrl    String?          // For TTS generated or Candidate audio
+  metadata    Json?            // Follow-up context, tokens, timings
+  timestamp   DateTime         @default(now())
+
+  session     InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("interview_messages")
+}
+
+// -------------------------------------------------------------
+// 14. CANDIDATE ANSWERS
+// -------------------------------------------------------------
+model CandidateAnswer {
+  id               String             @id @default(uuid())
+  sessionId        String
+  questionId       String
+  textAnswer       String?
+  codeAnswer       String?
+  voiceAudioUrl    String?
+  voiceTranscript  String?
+  selectedOptions  Json?              // Candidate selected option keys / array for objective questions
+  numericalAnswer  Float?             // Numerical answer for objective calculations
+  isCorrect        Boolean?           // Automated objective scoring result
+  scoreAchieved    Float?             // Question-level score achieved
+  confidenceScore  Float?
+  autoSavedAt      DateTime           @default(now())
+  submittedAt      DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  session          InterviewSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question         AssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  drawings         CandidateDrawing[]
+
+  @@unique([sessionId, questionId])
+  @@map("candidate_answers")
+}
+
+// -------------------------------------------------------------
+// 15. CANDIDATE DRAWINGS
+// -------------------------------------------------------------
+model CandidateDrawing {
+  id              String             @id @default(uuid())
+  answerId        String?
+  sessionId       String
+  questionId      String
+  drawingDataJson Json               // Canvas vector paths & objects
+  imageUrl        String             // Exported PNG snapshot URL
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  answer          CandidateAnswer?   @relation(fields: [answerId], references: [id], onDelete: SetNull)
+  session         InterviewSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question        AssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([questionId])
+  @@map("candidate_drawings")
+}
+
+// -------------------------------------------------------------
+// 16. COMPETENCY RUBRICS
+// -------------------------------------------------------------
+model CompetencyRubric {
+  id             String           @id @default(uuid())
+  assessmentId   String
+  roundId        String?
+  competencyName String           // e.g. "Practical Coding", "System Architecture", "Communication"
+  description    String?
+  weight         Float            @default(20.0)
+  maxScore       Float            @default(100.0)
+  criteria       Json?            // Detailed bands: 0-40, 40-70, 70-100 rubric descriptions
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  assessment     Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  round          AssessmentRound? @relation(fields: [roundId], references: [id], onDelete: SetNull)
+
+  @@map("competency_rubrics")
+}
+
+// -------------------------------------------------------------
+// 17. EVALUATION RESULTS
+// -------------------------------------------------------------
+model EvaluationResult {
+  id              String            @id @default(uuid())
+  attemptId       String
+  roundId         String
+  overallScore    Float
+  strengths       Json?             // Array of concrete positive findings
+  weaknesses      Json?             // Array of identified deficiencies
+  missingConcepts Json?             // Crucial concepts absent from answer
+  recommendations Json?             // Actionable training / interview suggestions
+  confidenceLevel Float             @default(0.85) // Model confidence (0.0 - 1.0)
+  isReleased      Boolean           @default(false) // Private to recruiter until released
+  version         Int               @default(1)
+  status          String            @default("AI_EVALUATED") // AI_EVALUATED, PENDING_REVIEW, HUMAN_REVIEWED, EVALUATION_FAILED
+  provider        String?           // e.g. "openai", "mock", "gemini"
+  modelName       String?
+  promptVersion   String?
+  tokenUsage      Json?
+  limitations     String?
+  isOverridden    Boolean           @default(false)
+  overriddenById  String?
+  overriddenAt    DateTime?
+  overrideReason  String?
+  evaluatedAt     DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @default(now()) @updatedAt
+
+  attempt         CandidateAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  round           AssessmentRound   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  overriddenBy    User?             @relation("EvaluationOverriddenUser", fields: [overriddenById], references: [id], onDelete: SetNull)
+  competencyScores CompetencyScore[]
+
+  @@unique([attemptId, roundId])
+  @@map("evaluation_results")
+}
+
+// -------------------------------------------------------------
+// 18. COMPETENCY SCORES
+// -------------------------------------------------------------
+model CompetencyScore {
+  id                 String           @id @default(uuid())
+  evaluationResultId String
+  competencyName     String
+  category           String           @default("TECHNICAL") // TECHNICAL, COMMUNICATION, BEHAVIORAL, MANAGERIAL, PROBLEM_SOLVING
+  score              Float            // 0 - 100
+  maxScore           Float            @default(100.0)
+  performanceLevel   String           @default("PROFICIENT") // EXEMPLARY, PROFICIENT, DEVELOPING, INSUFFICIENT_EVIDENCE
+  evidence           String           // Direct verbatim quote or code excerpt from candidate
+  rationale          String           // Why this score was awarded
+  verbatimQuotes     Json?            // Array of exact quotes from candidate
+  missingConcepts    Json?            // Array of missing concepts
+  confidenceLevel    Float            @default(0.85)
+  limitations        String?
+  questionId         String?
+  answerId           String?
+  isSufficientEvidence Boolean        @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @default(now()) @updatedAt
+
+  evaluationResult   EvaluationResult @relation(fields: [evaluationResultId], references: [id], onDelete: Cascade)
+
+  @@index([evaluationResultId])
+  @@index([competencyName])
+  @@map("competency_scores")
+}
+
+// -------------------------------------------------------------
+// 19. PROCTORING EVENTS
+// -------------------------------------------------------------
+model ProctoringEvent {
+  id                  String           @id @default(uuid())
+  attemptId           String
+  candidateId         String
+  eventType           IncidentType
+  timestamp           DateTime         @default(now())
+  clientTimestamp     DateTime?
+  idempotencyKey      String?
+  durationMs          Int?             @default(0)
+  severity            IncidentSeverity @default(LOW)
+  metadata            Json?            // Additional details (e.g. angle, tab url, device state)
+  evidenceSnapshotUrl String?          // Encrypted visual review snapshot if enabled
+  purgedAt            DateTime?
+  reviewed            Boolean          @default(false)
+  reviewNotes         String?
+  reviewedById        String?
+  reviewedAt          DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  attempt             CandidateAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  candidate           Candidate        @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  reviewedBy          User?            @relation("ProctorReviewedUser", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([attemptId])
+  @@index([candidateId])
+  @@index([severity])
+  @@index([timestamp])
+  @@map("proctoring_events")
+}
+
+// -------------------------------------------------------------
+// 20. RECRUITER NOTES
+// -------------------------------------------------------------
+model RecruiterNote {
+  id           String             @id @default(uuid())
+  candidateId  String
+  assessmentId String
+  attemptId    String?
+  recruiterId  String
+  noteText     String
+  rating       Float?
+  decision     RecruiterDecision?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  candidate    Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  assessment   Assessment         @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  attempt      CandidateAttempt?  @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  recruiter    Recruiter          @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+
+  @@map("recruiter_notes")
+}
+
+// -------------------------------------------------------------
+// 21. AUDIT LOGS
+// -------------------------------------------------------------
+model AuditLog {
+  id             String        @id @default(uuid())
+  organizationId String
+  userId         String?
+  action         String        // e.g. "ASSESSMENT_CREATED", "EVALUATION_RELEASED"
+  resourceType   String        // e.g. "Assessment", "CandidateAttempt"
+  resourceId     String
+  details        Json?
+  ipAddress      String?
+  userAgent      String?
+  timestamp      DateTime      @default(now())
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([action])
+  @@index([timestamp])
+  @@map("audit_logs")
+}
+
+// -------------------------------------------------------------
+// 22. CANDIDATE CONSENTS (Persistent Audit & Accommodation)
+// -------------------------------------------------------------
+model CandidateConsent {
+  id                  String        @id @default(uuid())
+  candidateId         String
+  invitationId        String
+  attemptId           String?
+  policyVersion       String        @default("2026.1")
+  categoriesDisclosed Json          // e.g. ["CAMERA_PRESENCE", "AUDIO_RECORDING", "FULLSCREEN_LOCK", "FOCUS_LOSS"]
+  status              ConsentStatus @default(GRANTED)
+  serverTimestamp     DateTime      @default(now())
+  ipAddress           String?
+  userAgent           String?
+  accommodationNotes  String?
+  revokedAt           DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  candidate           Candidate            @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  invitation          AssessmentInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  attempt             CandidateAttempt?    @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@index([candidateId])
+  @@index([invitationId])
+  @@index([policyVersion])
+  @@map("candidate_consents")
+}
+
+// -------------------------------------------------------------
+// 23. CANDIDATE INTELLIGENCE PROFILES (Multi-Round Aggregation)
+// -------------------------------------------------------------
+model CandidateIntelligenceProfile {
+  id                    String            @id @default(uuid())
+  attemptId             String            @unique
+  assessmentId          String
+  candidateId           String
+  overallScore          Float             // Weighted aggregate across valid assessed rounds
+  skillCoverageRatio    Float             @default(1.0) // % of competencies assessed with sufficient evidence
+  evidenceCoverageRatio Float             @default(1.0)
+  summary               String
+  keyStrengths          Json              // Array of { strength, competency, quote, questionId, roundOrder }
+  skillGaps             Json              // Array of { gap, competency, missingConcepts, severity }
+  recommendations       Json              // Array of { recommendation, competency, practicalExercise }
+  competencyBreakdown   Json              // Normalized map of competency details
+  roundScores           Json              // Array of { roundOrder, roundTitle, roundType, score, weight }
+  version               Int               @default(1)
+  evaluationStatus      String            @default("AI_EVALUATED") // AI_EVALUATED, HUMAN_REVIEWED, PENDING_REVIEW, EVALUATION_FAILED
+  evaluatorNotes        String?
+  reviewedById          String?
+  reviewedAt            DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  attempt               CandidateAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  candidate             Candidate         @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  assessment            Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  reviewedBy            User?             @relation("ProfileReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  decisions             RecruiterHiringDecision[]
+  historyVersions       ProfileVersionHistory[]
+
+  @@index([attemptId])
+  @@index([candidateId])
+  @@index([assessmentId])
+  @@map("candidate_intelligence_profiles")
+}
+
+// -------------------------------------------------------------
+// 24. RECRUITER HIRING DECISIONS (Human-in-the-Loop Control)
+// -------------------------------------------------------------
+model RecruiterHiringDecision {
+  id               String            @id @default(uuid())
+  profileId        String
+  attemptId        String
+  recruiterId      String
+  decision         RecruiterDecision // HIRE, ADVANCE, HOLD, REJECT
+  justification    String            // Mandatory reasoning
+  aiRecommendation String?           // Captured AI recommendation for comparison
+  previousDecision RecruiterDecision?
+  version          Int               @default(1)
+  isLatest         Boolean           @default(true)
+  decidedAt        DateTime          @default(now())
+  createdAt        DateTime          @default(now())
+
+  profile          CandidateIntelligenceProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  attempt          CandidateAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  recruiter        User              @relation(fields: [recruiterId], references: [id], onDelete: Restrict)
+
+  @@index([profileId])
+  @@index([attemptId])
+  @@index([recruiterId])
+  @@map("recruiter_hiring_decisions")
+}
+
+// -------------------------------------------------------------
+// 25. PROFILE VERSION HISTORY (Immutable Revision Snapshots)
+// -------------------------------------------------------------
+model ProfileVersionHistory {
+  id             String            @id @default(uuid())
+  profileId      String
+  version        Int
+  overallScore   Float
+  snapshotData   Json              // Full serialized snapshot of profile and competency scores
+  reason         String?           // e.g. "RERUN_EVALUATION", "RECRUITER_SCORE_ADJUSTMENT"
+  triggeredById  String?
+  createdAt      DateTime          @default(now())
+
+  profile        CandidateIntelligenceProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@index([version])
+  @@map("profile_version_history")
+}
+
+
