@@ -1,37 +1,68 @@
 import http from 'http';
 import { app } from '../src/index';
+import { prisma } from '../src/database/prisma';
+import { ENV } from '../src/config/env';
 
 async function runTests() {
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(5099, resolve));
-  console.log('Test Server listening on port 5099...');
-
-  const baseUrl = 'http://localhost:5099/api/v1';
-
-  async function request(path: string, options: RequestInit = {}) {
-    const res = await fetch(`${baseUrl}${path}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options.headers || {}),
-      },
-      ...options,
-    });
-    const body = await res.json();
-    return { status: res.status, body };
+  // --- Fail-Fast Database Isolation Guard ---
+  // Verify that the resolved Prisma database is 'talento_test' before any test requests or database operations run.
+  let activeDb: string | undefined;
+  try {
+    const dbInfo = await prisma.$queryRawUnsafe<{ db_name: string }[]>(
+      'SELECT current_database() as db_name'
+    );
+    activeDb = dbInfo[0]?.db_name;
+  } catch (err: any) {
+    console.error(`\n❌ CRITICAL: Unable to verify active database via Prisma: ${err.message}`);
+    process.exit(1);
   }
 
+  if (activeDb !== 'talento_test' || !ENV.DATABASE_URL.includes('talento_test')) {
+    console.error(`\n======================================================================`);
+    console.error(`❌ CRITICAL DATABASE SAFETY ERROR: Test database isolation check failed!`);
+    console.error(`   Prisma resolved to database: '${activeDb}'`);
+    console.error(`   Configured database URL does not point to the isolated test database.`);
+    console.error(`   Tests MUST strictly execute against 'talento_test'.`);
+    console.error(`   Aborting execution immediately to protect database integrity.`);
+    console.error(`======================================================================\n`);
+    await prisma.$disconnect();
+    process.exit(1);
+  }
+
+  console.log(`🔒 Test Database Isolation Guard: Connected to '${activeDb}'. Safe to proceed.`);
+
+  let server: http.Server | undefined;
   let passed = 0;
   let failed = 0;
 
-  function assert(condition: boolean, desc: string) {
-    if (condition) {
-      console.log(`  ✅ PASS: ${desc}`);
-      passed++;
-    } else {
-      console.error(`  ❌ FAIL: ${desc}`);
-      failed++;
+  try {
+    server = http.createServer(app);
+    await new Promise<void>((resolve) => server!.listen(5099, resolve));
+    console.log('Test Server listening on port 5099...');
+
+    const baseUrl = 'http://localhost:5099/api/v1';
+
+    async function request(path: string, options: RequestInit = {}) {
+      const res = await fetch(`${baseUrl}${path}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(options.headers || {}),
+        },
+        ...options,
+      });
+      const body = await res.json();
+      return { status: res.status, body };
     }
-  }
+
+    function assert(condition: boolean, desc: string) {
+      if (condition) {
+        console.log(`  ✅ PASS: ${desc}`);
+        passed++;
+      } else {
+        console.error(`  ❌ FAIL: ${desc}`);
+        failed++;
+      }
+    }
 
   console.log('\n--- 1. Testing Health Endpoint ---');
   const health = await request('/health');
@@ -124,8 +155,13 @@ async function runTests() {
   console.log(`\n========================================`);
   console.log(`Test Summary: ${passed} Passed, ${failed} Failed`);
   console.log(`========================================\n`);
+  } finally {
+    if (server && server.listening) {
+      await new Promise<void>((resolve) => server!.close(() => resolve()));
+    }
+    await prisma.$disconnect();
+  }
 
-  server.close();
   process.exit(failed > 0 ? 1 : 0);
 }
 

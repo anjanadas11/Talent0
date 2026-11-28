@@ -15,7 +15,7 @@
     "build:frontend": "npm --workspace=frontend run build",
     "dev:backend": "npm --workspace=backend run dev",
     "dev:frontend": "npm --workspace=frontend run dev",
-    "test:auth": "tsx backend/tests/auth.test.ts",
+    "test:auth": "tsx -r ./backend/tests/setup-test-env.js backend/tests/auth.test.ts",
     "test": "npm --workspace=backend run test --if-present",
     "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck"
   },
