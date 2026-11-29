@@ -223,13 +223,14 @@ export const CandidateInterviewWorkspace: React.FC = () => {
   // Transparent Proctoring State & Video Hardware Refs
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const proctorMonitorRef = useRef<ProctoringMonitor | null>(null);
   const [proctorStatus, setProctorStatus] = useState({
-    faceDetected: true,
+    faceDetected: false,
     isLookingAway: false,
     multipleFaces: false,
-    isFullscreen: Boolean(document.fullscreenElement),
-    isFocused: !document.hidden,
+    isFullscreen: typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
+    isFocused: typeof document !== 'undefined' ? !document.hidden : true,
     webcamActive: false,
     micActive: false,
   });
@@ -257,6 +258,8 @@ export const CandidateInterviewWorkspace: React.FC = () => {
         }
 
         streamRef.current = stream;
+        setCameraStream(stream);
+
         if (videoRef.current) {
           const video = videoRef.current;
           video.srcObject = stream;
@@ -276,6 +279,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
           const monitor = new ProctoringMonitor({
             sessionId,
             videoElement: videoRef.current,
+            getVideoElement: () => videoRef.current,
             onWarning: (msg, sev) => {
               setProctorStrikes((prev) => prev + 1);
               setProctorWarning({ message: msg, severity: sev, timestamp: Date.now() });
@@ -319,6 +323,25 @@ export const CandidateInterviewWorkspace: React.FC = () => {
       }
     };
   }, [sessionId]);
+
+  // Ensure video element receives camera stream and is linked to monitor whenever DOM ref updates
+  useEffect(() => {
+    if (videoRef.current && cameraStream) {
+      const video = videoRef.current;
+      if (video.srcObject !== cameraStream) {
+        video.srcObject = cameraStream;
+      }
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.muted = true;
+      if (video.paused) {
+        video.play().catch(() => {});
+      }
+      if (proctorMonitorRef.current) {
+        proctorMonitorRef.current.setVideoElement(video);
+      }
+    }
+  }, [cameraStream, videoRef]);
 
   const handleRequestFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -1614,6 +1637,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
       {/* Candidate Live Proctoring Overlay & Real-Time Guidance */}
       <CandidateProctoringOverlay
         videoRef={videoRef}
+        stream={cameraStream}
         isMonitoring={true}
         status={proctorStatus}
         warning={proctorWarning}

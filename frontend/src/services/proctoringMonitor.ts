@@ -5,6 +5,7 @@ import { Socket } from 'socket.io-client';
 export interface ProctoringMonitorConfig {
   sessionId: string;
   videoElement?: HTMLVideoElement | null;
+  getVideoElement?: () => HTMLVideoElement | null;
   socket?: Socket | null;
   enableFullscreenMonitoring?: boolean;
   enableTabMonitoring?: boolean;
@@ -169,6 +170,17 @@ export class ProctoringMonitor {
   }
 
   /**
+   * Resolve live video element from getter callback or config reference
+   */
+  public getVideo(): HTMLVideoElement | null {
+    if (this.config.getVideoElement) {
+      const el = this.config.getVideoElement();
+      if (el) return el;
+    }
+    return this.config.videoElement || null;
+  }
+
+  /**
    * Synthesize immediate audible proctoring warning chime via Web Audio API
    */
   public playWarningChime(severity: IncidentSeverity = IncidentSeverity.HIGH): void {
@@ -328,7 +340,7 @@ export class ProctoringMonitor {
    * Capture Frame Thumbnail as Base64 for Visual Evidence
    */
   private captureFrameSnapshot(): string | undefined {
-    const video = this.config.videoElement;
+    const video = this.getVideo();
     if (!video || !this.ctx || video.readyState < 2) return undefined;
 
     try {
@@ -346,8 +358,11 @@ export class ProctoringMonitor {
    * 3. Tracks gaze & head posture (detects looking away horizontally or down at mobile/notes).
    */
   private async runVisionFrameAnalysis(): Promise<void> {
-    const video = this.config.videoElement;
+    const video = this.getVideo();
     if (!video || !this.ctx || video.readyState < 2 || video.paused || video.ended) {
+      if (video && video.srcObject && video.paused) {
+        video.play().catch(() => {});
+      }
       return;
     }
 
@@ -384,15 +399,22 @@ export class ProctoringMonitor {
 
         this.faceAbsentCount = 0;
 
-        // 2. Multiple people in camera (strictly requires horizontal separation > 50px)
+        // 2. Multiple people in camera (strictly requires horizontal separation >= 45px)
         if (validFaces.length > 1) {
-          const f1 = validFaces[0];
-          const f2 = validFaces[1];
-          const c1X = (f1.topLeft[0] + f1.bottomRight[0]) / 2;
-          const c2X = (f2.topLeft[0] + f2.bottomRight[0]) / 2;
-          const horizontalDist = Math.abs(c1X - c2X);
+          let hasMultipleDistinctPeople = false;
+          for (let i = 0; i < validFaces.length; i++) {
+            for (let j = i + 1; j < validFaces.length; j++) {
+              const c1X = (validFaces[i].topLeft[0] + validFaces[i].bottomRight[0]) / 2;
+              const c2X = (validFaces[j].topLeft[0] + validFaces[j].bottomRight[0]) / 2;
+              if (Math.abs(c1X - c2X) >= 45) {
+                hasMultipleDistinctPeople = true;
+                break;
+              }
+            }
+            if (hasMultipleDistinctPeople) break;
+          }
 
-          if (horizontalDist >= 50) {
+          if (hasMultipleDistinctPeople) {
             this.multipleFacesCount++;
             if (this.multipleFacesCount >= 2) {
               this.reportIncident(
@@ -865,19 +887,19 @@ export class ProctoringMonitor {
 
     const isFullscreen = Boolean(document.fullscreenElement);
     const isFocused = !document.hidden;
-    const video = this.config.videoElement;
+    const video = this.getVideo();
     const webcamActive = Boolean(video && video.srcObject && (video.srcObject as MediaStream).active);
 
     this.config.onStatusChange({
-      faceDetected: true,
+      faceDetected: webcamActive,
       isLookingAway: false,
       multipleFaces: false,
       isFullscreen,
       isFocused,
       webcamActive,
       micActive: true,
-      faceDetectionState: 'DETECTING',
-      faceDetectionAvailable: true,
+      faceDetectionState: webcamActive ? 'DETECTING' : 'UNAVAILABLE',
+      faceDetectionAvailable: webcamActive,
       ...partial,
     });
   }
@@ -888,7 +910,7 @@ export class ProctoringMonitor {
   private sendHeartbeat(): void {
     if (!this.config.socket) return;
 
-    const video = this.config.videoElement;
+    const video = this.getVideo();
     const webcamActive = Boolean(video && video.srcObject && (video.srcObject as MediaStream).active);
     const isFullscreen = Boolean(document.fullscreenElement);
     const isFocused = !document.hidden;

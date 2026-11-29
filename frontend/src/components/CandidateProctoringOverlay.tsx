@@ -17,6 +17,7 @@ import {
 
 interface CandidateProctoringOverlayProps {
   videoRef: React.RefObject<HTMLVideoElement>;
+  stream?: MediaStream | null;
   isMonitoring: boolean;
   status: {
     faceDetected: boolean;
@@ -38,16 +39,15 @@ interface CandidateProctoringOverlayProps {
 
 export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProps> = ({
   videoRef,
+  stream,
   isMonitoring,
   status,
   warning,
   strikesCount = 0,
   onRequestFullscreen,
 }) => {
-  // On mobile screens (<640px), start minimized as a compact floating pill
-  const [isMinimized, setIsMinimized] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
-  );
+  // Can be minimized/expanded via pill header; default to open so candidate can verify alignment
+  const [isMinimized, setIsMinimized] = useState(false);
   const [activeWarning, setActiveWarning] = useState<{
     message: string;
     severity: string;
@@ -65,18 +65,21 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
     }
   }, [warning]);
 
-  // Ensure camera stream auto-plays inline on iOS Safari / Mobile
+  // Ensure camera stream is persistently bound and auto-plays inline on iOS Safari & mobile devices
   useEffect(() => {
     const video = videoRef.current;
     if (video) {
       video.setAttribute('playsinline', 'true');
       video.setAttribute('webkit-playsinline', 'true');
       video.muted = true;
+      if (stream && video.srcObject !== stream) {
+        video.srcObject = stream;
+      }
       if (video.srcObject && video.paused) {
         video.play().catch(() => {});
       }
     }
-  }, [videoRef, status.webcamActive]);
+  }, [videoRef, stream, status.webcamActive]);
 
   // Check if browser/device actually supports HTML Fullscreen (iPhone Safari does not)
   const isFullscreenSupported =
@@ -94,7 +97,11 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
   let statusText = '1 Candidate Centered';
   let statusBadgeBg = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
 
-  if (!status.faceDetected) {
+  if (!status.webcamActive) {
+    borderStyle = 'border-slate-700 shadow-none';
+    statusText = 'Camera Connecting...';
+    statusBadgeBg = 'bg-slate-800 text-slate-300 border-slate-700';
+  } else if (!status.faceDetected) {
     borderStyle = 'border-rose-500 shadow-rose-500/30 animate-pulse';
     statusText = 'Face Not Detected';
     statusBadgeBg = 'bg-rose-500/30 text-rose-200 border-rose-500/50';
@@ -235,168 +242,216 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
           </button>
         </div>
 
-        {/* Video Frame and Vision Indicators */}
-        {!isMinimized && (
-          <div className="p-2 sm:p-3 space-y-2">
-            <div
-              className={`relative aspect-video rounded-lg sm:rounded-xl overflow-hidden bg-black border-2 transition-all ${borderStyle}`}
-            >
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                // @ts-ignore
-                webkit-playsinline="true"
-                muted
-                className="w-full h-full object-cover transform -scale-x-100"
-              />
+        {/* Video Frame and Vision Indicators (Permanently mounted in DOM so stream & ref never disconnect) */}
+        <div
+          className={`transition-all duration-200 ${
+            isMinimized
+              ? 'max-h-0 opacity-0 overflow-hidden pointer-events-none p-0 m-0 border-0'
+              : 'p-2 sm:p-3 space-y-2'
+          }`}
+          style={isMinimized ? { maxHeight: 0, height: 0, padding: 0, margin: 0, overflow: 'hidden' } : undefined}
+        >
+          <div
+            className={`relative aspect-video rounded-lg sm:rounded-xl overflow-hidden bg-black border-2 transition-all ${borderStyle}`}
+          >
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              // @ts-ignore
+              webkit-playsinline="true"
+              muted
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget;
+                v.play().catch(() => {});
+              }}
+              className="w-full h-full object-cover transform -scale-x-100"
+            />
 
-              {/* Centering Reticle Overlay */}
-              <div className="absolute inset-2 sm:inset-4 border border-dashed border-white/20 rounded pointer-events-none flex items-center justify-center">
-                <div className="w-2 h-2 border-t border-l border-white/40 absolute top-0 left-0" />
-                <div className="w-2 h-2 border-t border-r border-white/40 absolute top-0 right-0" />
-                <div className="w-2 h-2 border-b border-l border-white/40 absolute bottom-0 left-0" />
-                <div className="w-2 h-2 border-b border-r border-white/40 absolute bottom-0 right-0" />
-              </div>
+            {/* Tap to Play Fallback if iOS Safari Low-Power Mode blocks initial autoplay */}
+            {status.webcamActive && videoRef.current && videoRef.current.paused && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (videoRef.current) {
+                    videoRef.current.muted = true;
+                    videoRef.current.play().catch(() => {});
+                  }
+                }}
+                className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 text-white gap-1 z-10 cursor-pointer"
+              >
+                <Camera className="h-5 w-5 text-emerald-400 animate-bounce" />
+                <span className="text-[10px] font-bold text-emerald-300 underline">Tap to Start Video</span>
+              </button>
+            )}
 
-              {/* Status overlay badge */}
-              <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-center pointer-events-none">
-                <span
-                  className={`text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border backdrop-blur-md ${statusBadgeBg}`}
-                >
-                  {statusText}
-                </span>
-                <Eye className="h-3 w-3 text-slate-300 drop-shadow" />
-              </div>
-
-              {!status.webcamActive && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-400 gap-0.5 sm:gap-1">
-                  <CameraOff className="h-4 w-4 sm:h-6 sm:w-6 text-rose-400" />
-                  <span className="text-[9px] sm:text-[10px]">Camera Paused</span>
-                </div>
-              )}
+            {/* Centering Reticle Overlay */}
+            <div className="absolute inset-2 sm:inset-4 border border-dashed border-white/20 rounded pointer-events-none flex items-center justify-center">
+              <div className="w-2 h-2 border-t border-l border-white/40 absolute top-0 left-0" />
+              <div className="w-2 h-2 border-t border-r border-white/40 absolute top-0 right-0" />
+              <div className="w-2 h-2 border-b border-l border-white/40 absolute bottom-0 left-0" />
+              <div className="w-2 h-2 border-b border-r border-white/40 absolute bottom-0 right-0" />
             </div>
 
-            {/* Mobile Compact 2-Line Summary (Hidden on Desktop) */}
-            <div className="sm:hidden space-y-1 text-[9px]">
-              <div className="flex items-center justify-between p-1 rounded bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400">Presence:</span>
-                <span
-                  className={`font-semibold flex items-center gap-1 ${
-                    !status.faceDetected || status.multipleFaces ? 'text-rose-400' : 'text-emerald-400'
-                  }`}
-                >
-                  {!status.faceDetected ? (
-                    <>
-                      <UserX className="h-2.5 w-2.5" /> Missing
-                    </>
-                  ) : status.multipleFaces ? (
-                    <>
-                      <Users className="h-2.5 w-2.5" /> Multiple
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck className="h-2.5 w-2.5" /> 1 Verified
-                    </>
-                  )}
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-1 rounded bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400">Gaze:</span>
-                <span
-                  className={`font-semibold ${status.isLookingAway ? 'text-amber-400' : 'text-emerald-400'}`}
-                >
-                  {status.isLookingAway ? 'Looking Away' : 'Focused'}
-                </span>
-              </div>
-              {strikesCount > 0 && (
-                <div className="flex items-center justify-between px-1.5 py-0.5 rounded bg-rose-950/50 border border-rose-500/40 text-rose-300 font-bold">
-                  <span>Strikes:</span>
-                  <span>{strikesCount} ⚠️</span>
-                </div>
-              )}
+            {/* Status overlay badge */}
+            <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-center pointer-events-none">
+              <span
+                className={`text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border backdrop-blur-md ${statusBadgeBg}`}
+              >
+                {statusText}
+              </span>
+              <Eye className="h-3 w-3 text-slate-300 drop-shadow" />
             </div>
 
-            {/* Desktop Detailed Indicators (Hidden on Mobile) */}
-            <div className="hidden sm:block space-y-1.5 text-[10px]">
-              <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400">Candidate Presence:</span>
-                {!status.faceDetected ? (
-                  <span className="flex items-center gap-1 font-semibold text-rose-400">
-                    <UserX className="h-3 w-3" /> Face Missing
-                  </span>
-                ) : status.multipleFaces ? (
-                  <span className="flex items-center gap-1 font-semibold text-rose-400">
-                    <Users className="h-3 w-3" /> Multiple People
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1 font-semibold text-emerald-400">
-                    <UserCheck className="h-3 w-3" /> 1 Person Verified
-                  </span>
-                )}
+            {!status.webcamActive && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-400 gap-0.5 sm:gap-1">
+                <CameraOff className="h-4 w-4 sm:h-6 sm:w-6 text-slate-400 animate-pulse" />
+                <span className="text-[9px] sm:text-[10px]">Connecting Camera...</span>
               </div>
+            )}
+          </div>
 
-              <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400">Gaze Attention:</span>
-                {status.isLookingAway ? (
-                  <span className="flex items-center gap-1 font-semibold text-amber-400">
-                    <Eye className="h-3 w-3" /> Looking Away
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1 font-semibold text-emerald-400">
-                    <Eye className="h-3 w-3" /> Focused on Screen
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400">Browser Tab:</span>
-                {!status.isFocused ? (
-                  <span className="flex items-center gap-1 font-semibold text-rose-400 animate-pulse">
-                    <AlertTriangle className="h-3 w-3" /> Tab Switched
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1 font-semibold text-emerald-400">
-                    <ShieldCheck className="h-3 w-3" /> Tab In Focus
-                  </span>
-                )}
-              </div>
-
-              <div
-                className={`flex items-center justify-between px-2 py-1 rounded-lg border ${
-                  strikesCount > 0
-                    ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
-                    : 'bg-emerald-950/30 border-emerald-500/20 text-emerald-300'
+          {/* Mobile Compact 2-Line Summary (Hidden on Desktop) */}
+          <div className="sm:hidden space-y-1 text-[9px]">
+            <div className="flex items-center justify-between p-1 rounded bg-slate-950/60 border border-slate-800">
+              <span className="text-slate-400">Presence:</span>
+              <span
+                className={`font-semibold flex items-center gap-1 ${
+                  !status.webcamActive
+                    ? 'text-slate-400'
+                    : !status.faceDetected || status.multipleFaces
+                    ? 'text-rose-400'
+                    : 'text-emerald-400'
                 }`}
               >
-                <span>Warning Strikes:</span>
-                <span
-                  className={`font-bold px-1.5 py-0.5 rounded text-[10px] ${
-                    strikesCount > 0 ? 'bg-rose-500/30 text-rose-200' : 'text-emerald-400'
-                  }`}
-                >
-                  {strikesCount > 0 ? `${strikesCount} Recorded` : '0 (Compliant)'}
-                </span>
+                {!status.webcamActive ? (
+                  <>
+                    <CameraOff className="h-2.5 w-2.5" /> Connecting...
+                  </>
+                ) : !status.faceDetected ? (
+                  <>
+                    <UserX className="h-2.5 w-2.5" /> Missing
+                  </>
+                ) : status.multipleFaces ? (
+                  <>
+                    <Users className="h-2.5 w-2.5" /> Multiple
+                  </>
+                ) : (
+                  <>
+                    <UserCheck className="h-2.5 w-2.5" /> 1 Verified
+                  </>
+                )}
+              </span>
+            </div>
+            <div className="flex items-center justify-between p-1 rounded bg-slate-950/60 border border-slate-800">
+              <span className="text-slate-400">Gaze:</span>
+              <span
+                className={`font-semibold ${
+                  !status.webcamActive
+                    ? 'text-slate-400'
+                    : status.isLookingAway
+                    ? 'text-amber-400'
+                    : 'text-emerald-400'
+                }`}
+              >
+                {!status.webcamActive ? 'Calibrating...' : status.isLookingAway ? 'Looking Away' : 'Focused'}
+              </span>
+            </div>
+            {strikesCount > 0 && (
+              <div className="flex items-center justify-between px-1.5 py-0.5 rounded bg-rose-950/50 border border-rose-500/40 text-rose-300 font-bold">
+                <span>Strikes:</span>
+                <span>{strikesCount} ⚠️</span>
               </div>
+            )}
+          </div>
+
+          {/* Desktop Detailed Indicators (Hidden on Mobile) */}
+          <div className="hidden sm:block space-y-1.5 text-[10px]">
+            <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
+              <span className="text-slate-400">Candidate Presence:</span>
+              {!status.webcamActive ? (
+                <span className="flex items-center gap-1 font-semibold text-slate-400">
+                  <CameraOff className="h-3 w-3" /> Camera Connecting...
+                </span>
+              ) : !status.faceDetected ? (
+                <span className="flex items-center gap-1 font-semibold text-rose-400">
+                  <UserX className="h-3 w-3" /> Face Missing
+                </span>
+              ) : status.multipleFaces ? (
+                <span className="flex items-center gap-1 font-semibold text-rose-400">
+                  <Users className="h-3 w-3" /> Multiple People
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 font-semibold text-emerald-400">
+                  <UserCheck className="h-3 w-3" /> 1 Person Verified
+                </span>
+              )}
             </div>
 
-            {/* Hardware Status Bottom Row */}
-            <div className="grid grid-cols-2 gap-1 text-[8px] sm:text-[9px] pt-1 border-t border-slate-800/80">
-              <div className="flex items-center gap-1 text-slate-400">
-                <Camera
-                  className={`h-2.5 w-2.5 ${status.webcamActive ? 'text-emerald-400' : 'text-rose-400'}`}
-                />
-                <span>{status.webcamActive ? 'Cam ON' : 'Cam OFF'}</span>
-              </div>
-              <div className="flex items-center gap-1 text-slate-400">
-                <Mic
-                  className={`h-2.5 w-2.5 ${status.micActive ? 'text-emerald-400' : 'text-rose-400'}`}
-                />
-                <span>{status.micActive ? 'Mic ON' : 'Mic OFF'}</span>
-              </div>
+            <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
+              <span className="text-slate-400">Gaze Attention:</span>
+              {!status.webcamActive ? (
+                <span className="flex items-center gap-1 font-semibold text-slate-400">
+                  <Eye className="h-3 w-3" /> Calibrating...
+                </span>
+              ) : status.isLookingAway ? (
+                <span className="flex items-center gap-1 font-semibold text-amber-400">
+                  <Eye className="h-3 w-3" /> Looking Away
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 font-semibold text-emerald-400">
+                  <Eye className="h-3 w-3" /> Focused on Screen
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
+              <span className="text-slate-400">Browser Tab:</span>
+              {!status.isFocused ? (
+                <span className="flex items-center gap-1 font-semibold text-rose-400 animate-pulse">
+                  <AlertTriangle className="h-3 w-3" /> Tab Switched
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 font-semibold text-emerald-400">
+                  <ShieldCheck className="h-3 w-3" /> Tab In Focus
+                </span>
+              )}
+            </div>
+
+            <div
+              className={`flex items-center justify-between px-2 py-1 rounded-lg border ${
+                strikesCount > 0
+                  ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                  : 'bg-emerald-950/30 border-emerald-500/20 text-emerald-300'
+              }`}
+            >
+              <span>Warning Strikes:</span>
+              <span
+                className={`font-bold px-1.5 py-0.5 rounded text-[10px] ${
+                  strikesCount > 0 ? 'bg-rose-500/30 text-rose-200' : 'text-emerald-400'
+                }`}
+              >
+                {strikesCount > 0 ? `${strikesCount} Recorded` : '0 (Compliant)'}
+              </span>
             </div>
           </div>
-        )}
+
+          {/* Hardware Status Bottom Row */}
+          <div className="grid grid-cols-2 gap-1 text-[8px] sm:text-[9px] pt-1 border-t border-slate-800/80">
+            <div className="flex items-center gap-1 text-slate-400">
+              <Camera
+                className={`h-2.5 w-2.5 ${status.webcamActive ? 'text-emerald-400' : 'text-rose-400'}`}
+              />
+              <span>{status.webcamActive ? 'Cam ON' : 'Cam OFF'}</span>
+            </div>
+            <div className="flex items-center gap-1 text-slate-400">
+              <Mic
+                className={`h-2.5 w-2.5 ${status.micActive ? 'text-emerald-400' : 'text-rose-400'}`}
+              />
+              <span>{status.micActive ? 'Mic ON' : 'Mic OFF'}</span>
+            </div>
+          </div>
+        </div>
       </div>
     </>
   );
