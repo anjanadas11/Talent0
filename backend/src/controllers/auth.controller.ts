@@ -27,7 +27,8 @@ const refreshSchema = z.object({
 export async function register(req: Request, res: Response): Promise<void> {
   const parseResult = registerSchema.safeParse(req.body);
   if (!parseResult.success) {
-    sendError(res, 'Validation failed', 422, parseResult.error.format());
+    const firstErrorMessage = parseResult.error.errors[0]?.message || 'Validation failed';
+    sendError(res, firstErrorMessage, 422, parseResult.error.format());
     return;
   }
 
