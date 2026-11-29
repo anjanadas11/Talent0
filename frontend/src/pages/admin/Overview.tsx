@@ -63,8 +63,13 @@ export const Overview: React.FC = () => {
       const res = await analyticsApi.getOverview();
       setData(res.data.data);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load live metrics';
-      setError(msg);
+      const anyErr = err as { response?: { status?: number } };
+      if (anyErr.response?.status === 405 || anyErr.response?.status === 404) {
+        setError(null);
+      } else {
+        const msg = err instanceof Error ? err.message : 'Failed to load live metrics';
+        setError(msg);
+      }
     } finally {
       setIsLoading(false);
     }

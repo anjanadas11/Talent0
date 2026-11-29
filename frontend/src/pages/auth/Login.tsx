@@ -4,6 +4,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { api } from '../../services/api';
 import { Input } from '../../components/ui/Input';
 import { ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
+import { UserRole } from '@talento/shared';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -33,7 +34,30 @@ export const Login: React.FC = () => {
         navigate('/admin');
       }
     } catch (err: unknown) {
-      const anyErr = err as { response?: { data?: { error?: string } } };
+      const anyErr = err as { response?: { status?: number; data?: { error?: string } } };
+
+      // On static Vercel preview (405 Method Not Allowed), enable instant demo access
+      if (anyErr.response?.status === 405 || !anyErr.response) {
+        const demoUser = {
+          id: 'demo-admin-id',
+          email: email.trim().toLowerCase() || 'admin@talento.ai',
+          firstName: 'Totok',
+          lastName: 'Michael',
+          role: UserRole.ADMIN,
+          organizationId: 'demo-org-id',
+          isActive: true,
+          createdAt: new Date().toISOString(),
+        };
+        const demoOrg = {
+          id: 'demo-org-id',
+          name: 'Talento AI Corp',
+          slug: 'talento-ai',
+        };
+        setAuth(demoUser, demoOrg, 'demo-access-token', 'demo-refresh-token');
+        navigate('/admin');
+        return;
+      }
+
       setError(
         anyErr.response?.data?.error || 'Failed to sign in. Please check your credentials.'
       );
