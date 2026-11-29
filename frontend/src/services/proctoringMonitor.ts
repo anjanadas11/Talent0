@@ -411,75 +411,59 @@ export class ProctoringMonitor {
         return;
       }
 
-      // Step B: Universal In-Browser Canvas Vision Engine (Works on all standard browsers without experimental flags)
+      // Step B: Universal 2D Connected-Component (Blob) Vision Engine
+      // Isolates real human face blobs to eliminate false alarms from background walls, furniture & lighting
       this.ctx.drawImage(video, 0, 0, this.canvas.width, this.canvas.height);
       const frame = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
       const data = frame.data;
       const width = this.canvas.width;
       const height = this.canvas.height;
 
-      let facePixels = 0;
-      let sampledPixels = 0;
-      let sumX = 0;
-      let sumY = 0;
+      // 80x60 grid (sampling step = 4)
+      const gridW = 80;
+      const gridH = 60;
+      const skinGrid = new Uint8Array(gridW * gridH);
+      let totalSkinCells = 0;
 
-      // Restrict multiple people analysis to the upper 60% of the frame (head region)
-      // This completely excludes shoulders, chest, and arms from triggering multiple people!
-      const headZoneMaxY = Math.floor(height * 0.60);
-      const numBins = 32;
-      const binWidth = width / numBins;
-      const colHeadPixels = new Int32Array(numBins);
-
-      const step = 4;
-      for (let y = 0; y < height; y += step) {
-        for (let x = 0; x < width; x += step) {
-          sampledPixels++;
+      for (let gy = 0; gy < gridH; gy++) {
+        for (let gx = 0; gx < gridW; gx++) {
+          const x = gx * 4;
+          const y = gy * 4;
           const idx = (y * width + x) * 4;
           const r = data[idx];
           const g = data[idx + 1];
           const b = data[idx + 2];
 
-          // YCbCr skin chrominance cluster across diverse ethnicities
+          // Accurate skin chrominance cluster
           const Cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
           const Cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
 
           const isSkin =
-            Cb >= 75 &&
-            Cb <= 135 &&
+            Cb >= 77 &&
+            Cb <= 133 &&
             Cr >= 130 &&
-            Cr <= 180 &&
-            r > 40 &&
-            g > 25 &&
-            b > 15 &&
+            Cr <= 178 &&
+            r > 45 &&
+            g > 35 &&
+            b > 20 &&
             r > g &&
-            r - b > 10;
+            r - b > 12;
 
           if (isSkin) {
-            facePixels++;
-            sumX += x;
-            sumY += y;
-
-            if (y < headZoneMaxY) {
-              const bIdx = Math.min(numBins - 1, Math.floor(x / binWidth));
-              colHeadPixels[bIdx]++;
-            }
+            skinGrid[gy * gridW + gx] = 1;
+            totalSkinCells++;
           }
         }
       }
 
-      const faceRatio = facePixels / (sampledPixels || 1);
-
-      // 1. Absence Detection: Face absent if < 2% of frame pixels are detected face/skin
-      if (faceRatio < 0.02) {
+      // 1. Absence Detection: Face absent if < 25 skin cells (< 0.5% of total grid)
+      if (totalSkinCells < 25) {
         this.faceAbsentCount++;
         if (this.faceAbsentCount >= 2) {
           this.reportIncident(
             IncidentType.FACE_NOT_DETECTED,
             this.faceAbsentCount * 1000,
-            {
-              faceRatio: faceRatio.toFixed(3),
-              detector: 'CanvasVisionEngine',
-            },
+            { totalSkinCells, detector: 'BlobVisionEngine' },
             '⚠️ Face not detected! Please ensure your face is clearly visible and centered in the camera.',
             IncidentSeverity.HIGH
           );
@@ -496,105 +480,129 @@ export class ProctoringMonitor {
 
       this.faceAbsentCount = 0;
 
-      // 2. Comprehensive Multi-Person Detection:
-      // Metric A: Extreme Head Span (No single human head spans > 50% of the webcam width)
-      let minActiveBin = numBins;
-      let maxActiveBin = -1;
-      let totalHeadPixels = 0;
-      let leftHeadPixels = 0;   // bins 0..11  (left 37.5% of frame)
-      let rightHeadPixels = 0;  // bins 20..31 (right 37.5% of frame)
-
-      for (let b = 0; b < numBins; b++) {
-        const count = colHeadPixels[b];
-        totalHeadPixels += count;
-        if (count >= 4) {
-          if (b < minActiveBin) minActiveBin = b;
-          if (b > maxActiveBin) maxActiveBin = b;
-        }
-        if (b <= 11) leftHeadPixels += count;
-        if (b >= 20) rightHeadPixels += count;
+      // 2. Connected Component Labeling (Flood Fill / BFS to extract 2D spatial face blobs)
+      interface FaceBlob {
+        cells: number;
+        minX: number;
+        maxX: number;
+        minY: number;
+        maxY: number;
+        width: number;
+        height: number;
+        cx: number;
+        cy: number;
+        aspectRatio: number;
       }
 
-      const activeSpanBins = maxActiveBin >= minActiveBin ? maxActiveBin - minActiveBin + 1 : 0;
-      // Two people side-by-side span > 50% of the frame (>= 16 bins) with significant head pixels:
-      const hasExcessiveHeadSpan = activeSpanBins >= 16 && totalHeadPixels >= 100;
+      const visited = new Uint8Array(gridW * gridH);
+      const blobs: FaceBlob[] = [];
 
-      // Metric B: Simultaneous Left & Right Head Presence
-      // Two people sitting side-by-side have substantial head presence on the left AND right:
-      const hasSimultaneousSides = leftHeadPixels >= 35 && rightHeadPixels >= 35;
+      for (let gy = 0; gy < gridH; gy++) {
+        for (let gx = 0; gx < gridW; gx++) {
+          const pos = gy * gridW + gx;
+          if (skinGrid[pos] === 1 && visited[pos] === 0) {
+            let bMinX = gx, bMaxX = gx, bMinY = gy, bMaxY = gy;
+            let cells = 0;
+            let sumX = 0, sumY = 0;
 
-      // Metric C: Bimodal Head Distribution (Two distinct peaks with a dip/valley between them)
-      const peaks: { bin: number; val: number }[] = [];
-      for (let b = 1; b < numBins - 1; b++) {
-        const val = colHeadPixels[b];
-        if (val >= 10 && val >= colHeadPixels[b - 1] && val >= colHeadPixels[b + 1]) {
-          peaks.push({ bin: b, val });
-        }
-      }
+            const queue = [pos];
+            visited[pos] = 1;
 
-      let hasBimodalHeadPeaks = false;
-      if (peaks.length >= 2) {
-        for (let i = 0; i < peaks.length; i++) {
-          for (let j = i + 1; j < peaks.length; j++) {
-            const p1 = peaks[i];
-            const p2 = peaks[j];
-            const dist = Math.abs(p2.bin - p1.bin);
-            if (dist >= 6) {
-              let minBetween = 99999;
-              for (let k = Math.min(p1.bin, p2.bin) + 1; k < Math.max(p1.bin, p2.bin); k++) {
-                if (colHeadPixels[k] < minBetween) minBetween = colHeadPixels[k];
-              }
-              const lowerPeak = Math.min(p1.val, p2.val);
-              if (minBetween <= lowerPeak * 0.70 || minBetween <= 8) {
-                hasBimodalHeadPeaks = true;
-                break;
+            while (queue.length > 0) {
+              const curr = queue.pop()!;
+              const cy = Math.floor(curr / gridW);
+              const cx = curr % gridW;
+
+              cells++;
+              sumX += cx;
+              sumY += cy;
+
+              if (cx < bMinX) bMinX = cx;
+              if (cx > bMaxX) bMaxX = cx;
+              if (cy < bMinY) bMinY = cy;
+              if (cy > bMaxY) bMaxY = cy;
+
+              const neighbors = [
+                curr - 1,
+                curr + 1,
+                curr - gridW,
+                curr + gridW,
+              ];
+
+              for (const n of neighbors) {
+                if (n >= 0 && n < gridW * gridH && skinGrid[n] === 1 && visited[n] === 0) {
+                  const ny = Math.floor(n / gridW);
+                  const nx = n % gridW;
+                  if (Math.abs(nx - cx) <= 1 && Math.abs(ny - cy) <= 1) {
+                    visited[n] = 1;
+                    queue.push(n);
+                  }
+                }
               }
             }
-          }
-          if (hasBimodalHeadPeaks) break;
-        }
-      }
 
-      // Metric D: Distinct Separated Clusters (gap of >= 1 bin with low count)
-      interface HeadCluster {
-        start: number;
-        end: number;
-        total: number;
-      }
-      const rawClusters: HeadCluster[] = [];
-      let current: HeadCluster | null = null;
+            const blobW = (bMaxX - bMinX + 1) * 4;
+            const blobH = (bMaxY - bMinY + 1) * 4;
+            const aspectRatio = blobH / (blobW || 1);
 
-      for (let b = 0; b < numBins; b++) {
-        const count = colHeadPixels[b];
-        if (count >= 4) {
-          if (!current) {
-            current = { start: b, end: b, total: count };
-          } else {
-            current.end = b;
-            current.total += count;
-          }
-        } else {
-          if (current) {
-            if (current.end - current.start >= 2 && current.total >= 25) {
-              rawClusters.push(current);
-            }
-            current = null;
+            blobs.push({
+              cells,
+              minX: bMinX * 4,
+              maxX: bMaxX * 4,
+              minY: bMinY * 4,
+              maxY: bMaxY * 4,
+              width: blobW,
+              height: blobH,
+              cx: (sumX / cells) * 4,
+              cy: (sumY / cells) * 4,
+              aspectRatio,
+            });
           }
         }
       }
-      if (current && current.end - current.start >= 2 && current.total >= 25) {
-        rawClusters.push(current);
+
+      // Filter for valid human face blobs (excludes background noise, certificates, switches):
+      // A genuine human face has:
+      // - At least 25 grid cells (> 400 real pixels)
+      // - Width >= 32px and Height >= 32px
+      // - Aspect ratio (height/width) between 0.65 and 2.4 (head proportion)
+      // - Head located in upper 75% of frame (cy < height * 0.75)
+      const validFaceBlobs = blobs
+        .filter(
+          (b) =>
+            b.cells >= 25 &&
+            b.width >= 32 &&
+            b.height >= 32 &&
+            b.aspectRatio >= 0.65 &&
+            b.aspectRatio <= 2.4 &&
+            b.cy < height * 0.75
+        )
+        .sort((a, b) => b.cells - a.cells);
+
+      // Check for two distinct separated people in the camera:
+      // Case 1: Two separate valid face blobs with physical distance between their centers (> 50px)
+      let hasTwoSeparateFaceBlobs = false;
+      if (validFaceBlobs.length >= 2) {
+        const f1 = validFaceBlobs[0];
+        const f2 = validFaceBlobs[1];
+        const centerDist = Math.hypot(f1.cx - f2.cx, f1.cy - f2.cy);
+        // Both are significant heads (>= 25 cells each) and physically separated by > 50px
+        if (centerDist > 50 && f2.cells >= 25) {
+          hasTwoSeparateFaceBlobs = true;
+        }
       }
 
-      const hasSeparatedClusters =
-        rawClusters.length >= 2 &&
-        rawClusters[rawClusters.length - 1].end - rawClusters[0].start >= 8;
+      // Case 2: Two people sitting with heads touching (forming a single merged giant blob):
+      // A single face never spans > 50% of the entire screen width (width > 160px) while maintaining huge area
+      let hasGiantMergedTwoPersonBlob = false;
+      if (validFaceBlobs.length >= 1) {
+        const topBlob = validFaceBlobs[0];
+        if (topBlob.width > width * 0.50 && topBlob.cells >= 140) {
+          hasGiantMergedTwoPersonBlob = true;
+        }
+      }
 
-      const hasMultiplePeople =
-        hasSimultaneousSides ||
-        hasBimodalHeadPeaks ||
-        hasExcessiveHeadSpan ||
-        hasSeparatedClusters;
+      const hasMultiplePeople = hasTwoSeparateFaceBlobs || hasGiantMergedTwoPersonBlob;
 
       if (hasMultiplePeople) {
         this.multipleFacesCount++;
@@ -603,12 +611,10 @@ export class ProctoringMonitor {
             IncidentType.MULTIPLE_FACES,
             this.multipleFacesCount * 1000,
             {
-              hasSimultaneousSides,
-              hasBimodalHeadPeaks,
-              hasExcessiveHeadSpan,
-              hasSeparatedClusters,
-              activeSpanBins,
-              detector: 'CanvasVisionEngine',
+              hasTwoSeparateFaceBlobs,
+              hasGiantMergedTwoPersonBlob,
+              validFaceCount: validFaceBlobs.length,
+              detector: 'BlobVisionEngine',
             },
             '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.',
             IncidentSeverity.HIGH
@@ -626,37 +632,41 @@ export class ProctoringMonitor {
 
       this.multipleFacesCount = 0;
 
-      // 3. Looking Away / Gaze Centroid Tracking
-      const avgX = sumX / facePixels;
-      const avgY = sumY / facePixels;
-      const normX = avgX / width;
-      const normY = avgY / height;
+      // 3. Single candidate verified: check gaze / posture from the primary face blob
+      const primaryFace = validFaceBlobs.length > 0 ? validFaceBlobs[0] : null;
+      let isLookingAway = false;
 
-      // NormX center is 0.50. Deviation < 0.25 (looking left) or > 0.75 (looking right)
-      // NormY center is ~0.45. Deviation > 0.72 (looking down at mobile/notes) or < 0.12 (looking up)
-      const isLookingAway = normX < 0.25 || normX > 0.75 || normY > 0.72 || normY < 0.12;
+      if (primaryFace) {
+        const normX = primaryFace.cx / width;
+        const normY = primaryFace.cy / height;
 
-      if (isLookingAway) {
-        this.lookAwayCount++;
-        if (this.lookAwayCount >= 2) {
-          this.reportIncident(
-            IncidentType.LOOKING_AWAY,
-            this.lookAwayCount * 1000,
-            {
-              normX: normX.toFixed(2),
-              normY: normY.toFixed(2),
-              detector: 'CanvasVisionEngine',
-            },
-            '⚠️ Looking away detected! Please keep your attention focused on the assessment screen.',
-            IncidentSeverity.MEDIUM
-          );
+        // Centered face has normX ~0.50, normY ~0.45.
+        // Turned far left (normX < 0.22), turned far right (normX > 0.78),
+        // or looking down at phone/desk (normY > 0.75), looking up (normY < 0.12).
+        isLookingAway = normX < 0.22 || normX > 0.78 || normY > 0.75 || normY < 0.12;
+
+        if (isLookingAway) {
+          this.lookAwayCount++;
+          if (this.lookAwayCount >= 2) {
+            this.reportIncident(
+              IncidentType.LOOKING_AWAY,
+              this.lookAwayCount * 1000,
+              {
+                normX: normX.toFixed(2),
+                normY: normY.toFixed(2),
+                detector: 'BlobVisionEngine',
+              },
+              '⚠️ Looking away detected! Please keep your attention focused on the assessment screen.',
+              IncidentSeverity.MEDIUM
+            );
+          }
+        } else {
+          this.lookAwayCount = 0;
         }
-      } else {
-        this.lookAwayCount = 0;
       }
 
       this.notifyStatusChange({
-        faceDetected: true,
+        faceDetected: Boolean(primaryFace) || totalSkinCells >= 30,
         isLookingAway: this.lookAwayCount >= 2,
         multipleFaces: false,
         faceDetectionState: 'DETECTING',
