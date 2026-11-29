@@ -572,9 +572,224 @@ Provide deep skill extraction, gap analysis, and 4 verification questions testin
   return profile;
 }
 
+export interface ResumeQuestionItem {
+  id: string;
+  skill: string;
+  category: string;
+  difficulty: string;
+  questionText: string;
+  expectedConcepts: string[];
+  rationale: string;
+  sampleAnswerKey: string;
+}
+
+export interface DetailedResumeAnalysis {
+  candidateInfo: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    location?: string;
+  };
+  skills: string[];
+  categorizedSkills?: {
+    languages?: string[];
+    frameworks?: string[];
+    databases?: string[];
+    cloudAndDevOps?: string[];
+    tools?: string[];
+    concepts?: string[];
+  };
+  experienceYears: number;
+  education: string[];
+  suggestedRole: string;
+  summary: string;
+  questions: ResumeQuestionItem[];
+  suggestedQuestions?: Array<{
+    roundType: RoundType;
+    questionText: string;
+    skill: string;
+    difficulty: string;
+  }>;
+  aiAnalysisNotice: string;
+  isAiGenerated: boolean;
+  rawText?: string;
+}
+
+/**
+ * Deep Gemini AI Resume Analysis and Skill-Based Question Synthesis
+ */
+export async function analyzeResumeAndGenerateQuestions(
+  rawText: string,
+  targetRole?: string
+): Promise<DetailedResumeAnalysis> {
+  const profile = parseResumeProfile(rawText, targetRole);
+  const ai = getAIProvider();
+
+  const fallbackQuestions: ResumeQuestionItem[] = (profile.verificationQuestions || []).map((q, idx) => ({
+    id: `vq-${idx + 1}`,
+    skill: q.skill,
+    category: q.roundType === RoundType.TECHNICAL_SKILLS ? 'Technical / Coding' : q.roundType === RoundType.HIRING_MANAGER ? 'Architecture & Tradeoffs' : 'Behavioral & Leadership',
+    difficulty: q.difficulty || 'Intermediate',
+    questionText: q.questionText,
+    expectedConcepts: q.expectedConcepts,
+    rationale: `Directly assesses claimed proficiency in ${q.skill} from candidate's work history.`,
+    sampleAnswerKey: q.suggestedAnswerIndicators.join(' • '),
+  }));
+
+  if (!ai.isMock) {
+    try {
+      const prompt = `Analyze this candidate's resume and generate 5-8 targeted interview questions tailored to their verified skills, technologies, and projects.
+${targetRole ? `Target Role to Benchmark Against: ${targetRole}\n` : ''}
+
+Candidate Resume:
+${profile.sanitizedText.slice(0, 8000)}
+
+CRITICAL: Return a single JSON OBJECT matching this exact structure:
+{
+  "candidateInfo": { "name": "...", "email": "...", "phone": "..." },
+  "skills": ["Skill1", "Skill2", ...],
+  "experienceYears": 5,
+  "suggestedRole": "...",
+  "summary": "2-sentence engineering profile...",
+  "questions": [
+    {
+      "id": "q1",
+      "skill": "Name of Skill",
+      "category": "System Design / Technical / Architecture",
+      "difficulty": "Intermediate / Senior",
+      "questionText": "Detailed question...",
+      "expectedConcepts": ["concept1", "concept2"],
+      "rationale": "Why this tests their resume...",
+      "sampleAnswerKey": "Model indicators..."
+    }
+  ]
+}`;
+
+      const schema = z.object({
+        candidateInfo: z.object({
+          name: z.string().optional().default(profile.candidateInfo.name || 'Candidate'),
+          email: z.string().optional().default(profile.candidateInfo.email || ''),
+          phone: z.string().optional().default(profile.candidateInfo.phone || ''),
+          location: z.string().optional(),
+        }).default({}),
+        skills: z.array(z.string()).default(profile.skills.all),
+        experienceYears: z.number().default(profile.experienceYears),
+        suggestedRole: z.string().default('Software Engineer'),
+        summary: z.string().default('Experienced engineer with verified hands-on background.'),
+        questions: z.array(
+          z.object({
+            id: z.string().default(() => `q-${Math.random().toString(36).substring(2, 7)}`),
+            skill: z.string().default('Software Engineering'),
+            category: z.string().default('Technical / Coding'),
+            difficulty: z.string().default('Intermediate'),
+            questionText: z.string(),
+            expectedConcepts: z.array(z.string()).default([]),
+            rationale: z.string().default('Tests technical competence.'),
+            sampleAnswerKey: z.string().default('Candidate demonstrates solid engineering foundations.'),
+          })
+        ).default([]),
+      });
+
+      const aiRes = await ai.generateStructured(prompt, schema, {
+        systemPrompt: 'You are an elite Google DeepMind engineering interviewer and talent intelligence engine. Generate high-signal, rigorous interview questions customized specifically to the candidate\'s resume skills. Output pure JSON.',
+      });
+
+      const aiData = aiRes.data;
+      const candidateQuestions: ResumeQuestionItem[] = (Array.isArray(aiData.questions) && aiData.questions.length > 0)
+        ? aiData.questions.map((q, idx) => ({
+            id: q.id || `q-${idx + 1}`,
+            skill: q.skill || 'Software Engineering',
+            category: q.category || 'Technical',
+            difficulty: q.difficulty || 'Intermediate',
+            questionText: q.questionText,
+            expectedConcepts: Array.isArray(q.expectedConcepts) ? q.expectedConcepts : [],
+            rationale: q.rationale || 'Tests demonstrated technical skills.',
+            sampleAnswerKey: q.sampleAnswerKey || 'Solid engineering foundation.',
+          }))
+        : fallbackQuestions;
+
+      return {
+        candidateInfo: {
+          name: aiData.candidateInfo?.name || profile.candidateInfo.name,
+          email: aiData.candidateInfo?.email || profile.candidateInfo.email,
+          phone: aiData.candidateInfo?.phone || profile.candidateInfo.phone,
+          location: aiData.candidateInfo?.location,
+        },
+        skills: (Array.isArray(aiData.skills) && aiData.skills.length > 0) ? aiData.skills : profile.skills.all,
+        categorizedSkills: {
+          languages: profile.skills.programmingLanguages,
+          frameworks: profile.skills.frameworks,
+          databases: profile.skills.databases,
+          cloudAndDevOps: profile.skills.cloudAndDevOps,
+          tools: profile.skills.tools,
+          concepts: profile.skills.concepts,
+        },
+        experienceYears: typeof aiData.experienceYears === 'number' ? aiData.experienceYears : profile.experienceYears,
+        education: profile.education.map((e) => e.degree),
+        suggestedRole: aiData.suggestedRole || 'Software Engineer',
+        summary: aiData.summary || 'Experienced engineer with verified hands-on background.',
+        questions: candidateQuestions,
+        suggestedQuestions: candidateQuestions.map((q) => ({
+          roundType: RoundType.TECHNICAL_SKILLS,
+          questionText: q.questionText,
+          skill: q.skill,
+          difficulty: q.difficulty,
+        })),
+        aiAnalysisNotice: profile.hasAdversarialInjectionAttempt
+          ? 'Security Alert: Adversarial prompt injection detected and neutralized in resume.'
+          : 'Analyzed with Google Gemini AI. Questions generated according to demonstrated skills.',
+        isAiGenerated: true,
+        rawText: profile.rawText,
+      };
+    } catch (err: any) {
+      console.warn('[analyzeResumeAndGenerateQuestions] Gemini call failed, using rule-based fallback:', err?.message);
+    }
+  }
+
+  return {
+    candidateInfo: profile.candidateInfo,
+    skills: profile.skills.all,
+    categorizedSkills: {
+      languages: profile.skills.programmingLanguages,
+      frameworks: profile.skills.frameworks,
+      databases: profile.skills.databases,
+      cloudAndDevOps: profile.skills.cloudAndDevOps,
+      tools: profile.skills.tools,
+      concepts: profile.skills.concepts,
+    },
+    experienceYears: profile.experienceYears,
+    education: profile.education.map((e) => e.degree),
+    suggestedRole: profile.skills.frameworks.includes('React') ? 'Senior Frontend Engineer' : 'Full-Stack Software Engineer',
+    summary: `Candidate with ~${profile.experienceYears} years experience specializing in ${profile.skills.all.slice(0, 4).join(', ')}.`,
+    questions: fallbackQuestions,
+    suggestedQuestions: fallbackQuestions.map((q) => ({
+      roundType: RoundType.TECHNICAL_SKILLS,
+      questionText: q.questionText,
+      skill: q.skill,
+      difficulty: q.difficulty,
+    })),
+    aiAnalysisNotice: profile.hasAdversarialInjectionAttempt
+      ? 'Security alert: Adversarial prompt injection detected and neutralized.'
+      : 'Resume extraction and skill analysis verified.',
+    isAiGenerated: false,
+    rawText: profile.rawText,
+  };
+}
+
 // Backward-compatible adapter for existing Phase 2 assessment controller
 export function parseResumeText(text: string) {
   const profile = parseResumeProfile(text);
+  const fallbackQuestions: ResumeQuestionItem[] = (profile.verificationQuestions || []).map((q, idx) => ({
+    id: `vq-${idx + 1}`,
+    skill: q.skill,
+    category: q.roundType === RoundType.TECHNICAL_SKILLS ? 'Technical / Coding' : 'Architecture & Tradeoffs',
+    difficulty: q.difficulty || 'Intermediate',
+    questionText: q.questionText,
+    expectedConcepts: q.expectedConcepts,
+    rationale: `Directly assesses claimed proficiency in ${q.skill} from candidate's work history.`,
+    sampleAnswerKey: q.suggestedAnswerIndicators.join(' • '),
+  }));
+
   return {
     rawText: profile.rawText,
     candidateInfo: profile.candidateInfo,
@@ -582,6 +797,7 @@ export function parseResumeText(text: string) {
     experienceYears: profile.experienceYears,
     education: profile.education.map((e) => e.degree),
     suggestedRole: profile.skills.frameworks.includes('React') ? 'Senior Frontend Engineer' : 'Full-Stack Software Engineer',
+    questions: fallbackQuestions,
     suggestedQuestions: (profile.verificationQuestions || []).map((q) => ({
       roundType: q.roundType,
       questionText: q.questionText,

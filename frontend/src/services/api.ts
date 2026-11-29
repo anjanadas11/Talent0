@@ -94,6 +94,10 @@ export const assessmentApi = {
     api.post('/assessments/parse-resume', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
+  analyzeResumeQuestions: (formData: FormData) =>
+    api.post('/assessments/analyze-resume-questions', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
   update: (id: string, data: unknown) => api.put(`/assessments/${id}`, data),
   publish: (id: string) => api.post(`/assessments/${id}/publish`),
   updateStatus: (id: string, status: string) => api.post(`/assessments/${id}/status`, { status }),

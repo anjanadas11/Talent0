@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { assessmentApi } from '../../services/api';
+import { ResumeSkillQuestionModal } from '../../components/ResumeSkillQuestionModal';
 import {
   ClipboardList,
   Sparkles,
@@ -85,6 +86,7 @@ export const Assessments: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [error, setError] = useState<string | null>(null);
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
 
   const fetchAssessments = async () => {
     setIsLoading(true);
@@ -171,13 +173,23 @@ export const Assessments: React.FC = () => {
           </p>
         </div>
 
-        <Link
-          to="/admin/assessments/new"
-          className="inline-flex items-center gap-1.5 bg-[#0F392B] hover:bg-[#184E3D] text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-xs transition-all hover:shadow cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Create Assessment</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => setResumeModalOpen(true)}
+            className="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-[#0F392B] border border-emerald-200/90 px-4 py-2.5 rounded-full text-xs font-bold shadow-xs transition-all cursor-pointer"
+            title="Upload Resume to Generate Skill-Based Questions with Gemini AI"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+            <span>AI Resume Skill Analyzer</span>
+          </button>
+          <Link
+            to="/admin/assessments/new"
+            className="inline-flex items-center gap-1.5 bg-[#0F392B] hover:bg-[#184E3D] text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-xs transition-all hover:shadow cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create Assessment</span>
+          </Link>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
@@ -301,6 +313,12 @@ export const Assessments: React.FC = () => {
           ))}
         </div>
       )}
+
+      {/* AI Resume Skill Question Analyzer Modal */}
+      <ResumeSkillQuestionModal
+        isOpen={resumeModalOpen}
+        onClose={() => setResumeModalOpen(false)}
+      />
     </div>
   );
 };

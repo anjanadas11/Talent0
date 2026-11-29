@@ -9,7 +9,11 @@ import {
   AnswerMode,
   UserRole,
 } from '@talento/shared';
-import { extractTextFromFile, parseResumeText } from '../services/resumeParser';
+import {
+  extractTextFromFile,
+  parseResumeText,
+  analyzeResumeAndGenerateQuestions,
+} from '../services/resumeParser';
 
 // Validation Schemas
 const roundConfigSchema = z.object({
@@ -284,10 +288,29 @@ export async function parseResumePreview(req: Request, res: Response): Promise<v
 
   try {
     const rawText = await extractTextFromFile(req.file.path);
-    const parsed = parseResumeText(rawText);
+    const targetRole = req.body?.targetRole || req.body?.role;
+    const parsed = await analyzeResumeAndGenerateQuestions(rawText, targetRole);
     sendSuccess(res, parsed);
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to parse resume document';
+    sendError(res, msg, 422);
+  }
+}
+
+// 2b. Explicit Gemini AI Resume Analysis and Skill Questions Generator
+export async function analyzeResumeQuestions(req: Request, res: Response): Promise<void> {
+  if (!req.file) {
+    sendError(res, 'No resume file uploaded. Please provide a PDF or DOCX file.', 400);
+    return;
+  }
+
+  try {
+    const rawText = await extractTextFromFile(req.file.path);
+    const targetRole = req.body?.targetRole || req.body?.role;
+    const analysis = await analyzeResumeAndGenerateQuestions(rawText, targetRole);
+    sendSuccess(res, analysis);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to analyze resume with Gemini AI';
     sendError(res, msg, 422);
   }
 }

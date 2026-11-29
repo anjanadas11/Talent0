@@ -28,11 +28,11 @@ export function getAIProvider(): AIProvider {
     console.warn('⚠️ [AI Provider] OPENAI_API_KEY not configured or is placeholder. Falling back to Mock AI Provider in non-production environment.');
   }
 
-  // Check Gemini
-  if (requestedProvider === 'gemini') {
+  // Check Gemini (prioritize if requested or if GEMINI_API_KEY is configured)
+  if (requestedProvider === 'gemini' || (geminiKey && !openaiKey)) {
     if (geminiKey && !geminiKey.includes('placeholder') && !geminiKey.includes('your_')) {
-      console.log('🤖 [AI Provider] Initialized Gemini Provider (gemini-1.5-flash)');
-      cachedProvider = new GeminiProvider(geminiKey);
+      console.log('🤖 [AI Provider] Initialized Gemini Provider (gemini-3.5-flash-lite)');
+      cachedProvider = new GeminiProvider(geminiKey, 'gemini-3.5-flash-lite');
       return cachedProvider;
     }
     if (isProduction) {

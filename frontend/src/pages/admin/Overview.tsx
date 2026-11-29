@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { analyticsApi } from '../../services/api';
+import { ResumeSkillQuestionModal } from '../../components/ResumeSkillQuestionModal';
 import {
   ArrowUpRight,
   Plus,
@@ -12,6 +13,7 @@ import {
   Loader2,
   ShieldCheck,
   Cpu,
+  Sparkles,
 } from 'lucide-react';
 
 interface AnalyticsData {
@@ -55,6 +57,7 @@ export const Overview: React.FC = () => {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
 
   const fetchAnalytics = async () => {
     setIsLoading(true);
@@ -209,7 +212,15 @@ export const Overview: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => setResumeModalOpen(true)}
+            className="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-[#0F392B] border border-emerald-200/90 px-4 py-2.5 rounded-full text-xs font-bold shadow-xs transition-all cursor-pointer"
+            title="Upload Resume (PDF / DOCX) to analyze skills and generate questions with Gemini AI"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+            <span>AI Resume Skill Analyzer</span>
+          </button>
           <Link
             to="/admin/assessments/new"
             className="inline-flex items-center gap-1.5 bg-[#0F392B] hover:bg-[#184E3D] text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-xs transition-all hover:shadow"
@@ -619,6 +630,12 @@ export const Overview: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* AI Resume Skill Question Analyzer Modal */}
+      <ResumeSkillQuestionModal
+        isOpen={resumeModalOpen}
+        onClose={() => setResumeModalOpen(false)}
+      />
     </div>
   );
 };

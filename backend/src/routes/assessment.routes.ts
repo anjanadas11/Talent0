@@ -4,6 +4,7 @@ import {
   createTopicAssessment,
   createResumeAssessment,
   parseResumePreview,
+  analyzeResumeQuestions,
   getAssessmentById,
   updateAssessment,
   publishAssessment,
@@ -25,6 +26,7 @@ router.use(authorize(UserRole.ADMIN, UserRole.RECRUITER));
 router.get('/', listAssessments);
 router.post('/topic', createTopicAssessment);
 router.post('/parse-resume', uploadResume.single('resume'), parseResumePreview);
+router.post('/analyze-resume-questions', uploadResume.single('resume'), analyzeResumeQuestions);
 router.post('/resume', uploadResume.single('resume'), createResumeAssessment);
 router.get('/:id', getAssessmentById);
 router.put('/:id', updateAssessment);
