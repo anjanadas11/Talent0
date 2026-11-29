@@ -66,8 +66,10 @@ const getFallbackVerifiedPayload = (codeOrToken?: string): VerifiedPayload => {
               inviteToken: found.inviteToken,
               accessCode: found.accessCode,
               expiresAt: found.expiresAt,
-              maxAttempts: 3,
-              attemptsUsed: 0,
+              maxAttempts: found.maxAttempts ? parseInt(found.maxAttempts.toString(), 10) : 1,
+              attemptsUsed: Array.isArray(found.attempts)
+                ? found.attempts.length
+                : found.attemptsUsed || 0,
               candidate: {
                 id: `cand-${found.id}`,
                 firstName: found.candidateFirstName || 'Candidate',
@@ -152,7 +154,7 @@ const getFallbackVerifiedPayload = (codeOrToken?: string): VerifiedPayload => {
     inviteToken: 'tok-demo-2026',
     accessCode: codeOrToken || 'TAL-2026',
     expiresAt: new Date(Date.now() + 86400000 * 7).toISOString(),
-    maxAttempts: 3,
+    maxAttempts: 1,
     attemptsUsed: 0,
     candidate: {
       id: 'cand-demo-1',

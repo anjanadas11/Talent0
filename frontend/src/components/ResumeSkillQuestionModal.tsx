@@ -413,6 +413,8 @@ export const ResumeSkillQuestionModal: React.FC<ResumeSkillQuestionModalProps> =
             candidateLastName: analysis.candidateInfo.name?.split(' ').slice(1).join(' ') || '',
             candidatePhone: analysis.candidateInfo.phone,
             status: 'ACTIVE',
+            maxAttempts: 1,
+            attemptsUsed: 0,
             expiresAt: new Date(Date.now() + 86400000 * 7).toISOString(),
             attempts: [],
           },

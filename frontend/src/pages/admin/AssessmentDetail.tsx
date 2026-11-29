@@ -289,8 +289,12 @@ export const AssessmentDetail: React.FC = () => {
       candidateFirstName: inviteFirstName,
       candidateLastName: inviteLastName,
       candidatePhone: invitePhone,
+      maxAttempts: parseInt(maxAttempts.toString(), 10) || 1,
+      attemptsUsed: 0,
       status: 'ACTIVE',
-      expiresAt: new Date(Date.now() + 86400000 * parseInt(expiresInDays.toString(), 10)).toISOString(),
+      expiresAt: new Date(
+        Date.now() + 86400000 * parseInt(expiresInDays.toString(), 10)
+      ).toISOString(),
       attempts: [],
     };
 
