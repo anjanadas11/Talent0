@@ -14,7 +14,7 @@ import {
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
-import { assessmentApi } from '../services/api';
+import { assessmentApi, questionApi, invitationApi } from '../services/api';
 import { useNavigate } from 'react-router-dom';
 
 interface ResumeQuestionItem {
@@ -146,6 +146,8 @@ export const ResumeSkillQuestionModal: React.FC<ResumeSkillQuestionModalProps> =
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
   const [isCopiedAll, setIsCopiedAll] = useState(false);
+  const [isCreatingAssessment, setIsCreatingAssessment] = useState(false);
+  const [creationStatusText, setCreationStatusText] = useState('');
 
   if (!isOpen) return null;
 
@@ -220,13 +222,198 @@ export const ResumeSkillQuestionModal: React.FC<ResumeSkillQuestionModalProps> =
     setTimeout(() => setIsCopiedAll(false), 2500);
   };
 
-  const handleCreateAssessmentWithQuestions = () => {
+  const handleCustomizeInWizard = () => {
     if (onUseInAssessment && analysis) {
       onUseInAssessment(analysis);
+    }
+    navigate('/admin/assessments/new', { state: { resumeAnalysis: analysis } });
+    onClose();
+  };
+
+  const handleInstantCreateAssessment = async () => {
+    if (!analysis) return;
+
+    setIsCreatingAssessment(true);
+    setCreationStatusText('Configuring standardized 6-round framework...');
+
+    try {
+      const candName = analysis.candidateInfo?.name;
+      const roleName = analysis.suggestedRole || targetRole || 'Software Engineer';
+      const defaultTitle = candName
+        ? `Assessment: ${candName} - ${roleName}`
+        : `Assessment: ${roleName}`;
+
+      const defaultRounds = [
+        {
+          roundOrder: 1,
+          roundType: 'RESUME_SCREENING',
+          title: 'Resume Screening',
+          description: `Evaluate qualifications, professional experience, and resume match for ${roleName}.`,
+          instructions: 'Review candidate education, track record, relevant skills, and past production impact.',
+          timerMinutes: 15,
+          questionCount: 3,
+          passingScore: 65,
+          weight: 15,
+          isMandatory: true,
+          mustPassToContinue: false,
+          requiresManualReview: false,
+          allowedAnswerModes: ['TEXT', 'VOICE'],
+        },
+        {
+          roundOrder: 2,
+          roundType: 'APTITUDE_ASSESSMENT',
+          title: 'Aptitude / Assessment Round',
+          description: 'Objective evaluation of logical reasoning, quantitative calculation, and analytical ability.',
+          instructions: 'Objective question-answering with multiple choice and numerical reasoning.',
+          timerMinutes: 20,
+          questionCount: 5,
+          passingScore: 70,
+          weight: 15,
+          isMandatory: true,
+          mustPassToContinue: false,
+          requiresManualReview: false,
+          allowedAnswerModes: ['TEXT'],
+        },
+        {
+          roundOrder: 3,
+          roundType: 'TECHNICAL_INTERVIEW',
+          title: 'Technical Interview',
+          description: `Practical technical challenges tailored to ${analysis.skills?.slice(0, 4).join(', ') || 'software engineering'}.`,
+          instructions: 'Answer technical questions and solve coding challenges in the Monaco editor.',
+          timerMinutes: 30,
+          questionCount: analysis.questions?.length || 4,
+          passingScore: 70,
+          weight: 25,
+          isMandatory: true,
+          mustPassToContinue: false,
+          requiresManualReview: false,
+          allowedAnswerModes: ['TEXT', 'CODE', 'DRAWING'],
+        },
+        {
+          roundOrder: 4,
+          roundType: 'BEHAVIORAL_INTERVIEW',
+          title: 'AI / HR Behavioral Interview',
+          description: 'STAR methodology evaluating communication, teamwork, adaptability, and workplace readiness.',
+          instructions: 'Conversational interview examining real-world situations, team collaboration, and communication.',
+          timerMinutes: 20,
+          questionCount: 3,
+          passingScore: 70,
+          weight: 15,
+          isMandatory: true,
+          mustPassToContinue: false,
+          requiresManualReview: false,
+          allowedAnswerModes: ['TEXT', 'VOICE'],
+        },
+        {
+          roundOrder: 5,
+          roundType: 'MANAGERIAL_PRACTICAL',
+          title: 'Managerial / Practical Round',
+          description: 'Real-world practical scenarios, leadership, technical decision-making, and prioritization.',
+          instructions: 'Analyze production incidents, resolve stakeholder tradeoffs, and demonstrate strategic leadership.',
+          timerMinutes: 25,
+          questionCount: 3,
+          passingScore: 70,
+          weight: 15,
+          isMandatory: true,
+          mustPassToContinue: false,
+          requiresManualReview: false,
+          allowedAnswerModes: ['TEXT', 'VOICE', 'DRAWING'],
+        },
+        {
+          roundOrder: 6,
+          roundType: 'FINAL_HR',
+          title: 'Final HR Round',
+          description: 'Employment expectations, compensation details, availability, and notice period.',
+          instructions: 'Record expected compensation, notice period obligations, working preferences, and final recommendations.',
+          timerMinutes: 15,
+          questionCount: 3,
+          passingScore: 60,
+          weight: 15,
+          isMandatory: true,
+          mustPassToContinue: false,
+          requiresManualReview: false,
+          allowedAnswerModes: ['TEXT', 'VOICE'],
+        },
+      ];
+
+      const payload = {
+        title: defaultTitle,
+        role: roleName,
+        department: 'Engineering',
+        topic: analysis.skills?.slice(0, 4).join(', ') || 'Software Engineering',
+        jobDescription: analysis.summary || `Recruitment assessment for ${roleName}. Tailored according to candidate resume skills.`,
+        requiredSkills: analysis.skills && analysis.skills.length > 0 ? analysis.skills : ['System Design', 'Algorithms', 'Architecture'],
+        experienceLevel: analysis.experienceYears > 5 ? 'Senior' : 'Mid-Level',
+        difficulty: 'Intermediate',
+        durationMinutes: 125,
+        totalRounds: 6,
+        rounds: defaultRounds,
+      };
+
+      setCreationStatusText('Creating assessment in database...');
+      const res = await assessmentApi.createTopic(payload);
+      const createdAssessment = res.data?.data;
+      const newId = createdAssessment?.id;
+
+      if (newId) {
+        setCreationStatusText('Publishing assessment and attaching questions...');
+        await assessmentApi.publish(newId).catch(() => {});
+
+        // Attach AI questions to Round 3 if technical round exists
+        const rounds = createdAssessment.rounds || [];
+        const techRound = rounds.find((r: any) => r.roundType === 'TECHNICAL_INTERVIEW' || r.roundOrder === 3) || rounds[2];
+        if (techRound && analysis.questions && analysis.questions.length > 0) {
+          await Promise.allSettled(
+            analysis.questions.map((q) =>
+              questionApi.create({
+                assessmentId: newId,
+                roundId: techRound.id,
+                questionText: q.questionText,
+                topic: q.skill || 'Technical Interview',
+                skill: q.skill || 'Core Competency',
+                difficulty: q.difficulty || 'Intermediate',
+                questionType: 'CODE',
+                expectedConcepts: q.expectedConcepts || [],
+                evaluationRubric: {
+                  excellent: q.sampleAnswerKey || 'Comprehensive understanding of principles and tradeoffs.',
+                  good: 'Sufficient explanation of core concepts with minor gaps.',
+                  inadequate: 'Fails to explain principles or address tradeoffs.',
+                },
+              })
+            )
+          ).catch(() => {});
+        }
+
+        // Auto-invite candidate if candidate email was extracted from resume
+        if (analysis.candidateInfo?.email) {
+          setCreationStatusText('Generating candidate invitation...');
+          const [first, ...rest] = (analysis.candidateInfo.name || 'Candidate').split(' ');
+          await invitationApi.create({
+            assessmentId: newId,
+            candidateEmail: analysis.candidateInfo.email,
+            candidateFirstName: first,
+            candidateLastName: rest.join(' ') || 'Applicant',
+            candidatePhone: analysis.candidateInfo.phone,
+            expiresInDays: 7,
+            maxAttempts: 1,
+          }).catch(() => {});
+        }
+
+        onClose();
+        navigate(`/admin/assessments/${newId}`);
+        return;
+      }
+
+      // If no ID returned, fallback
       onClose();
-    } else {
-      navigate('/admin/assessments/new');
+      navigate('/admin/assessments/asmt-1');
+    } catch {
+      // Offline / fallback mode
       onClose();
+      navigate('/admin/assessments/asmt-1');
+    } finally {
+      setIsCreatingAssessment(false);
+      setCreationStatusText('');
     }
   };
 
@@ -547,18 +734,45 @@ export const ResumeSkillQuestionModal: React.FC<ResumeSkillQuestionModalProps> =
               </div>
 
               {/* Bottom Actions */}
-              <div className="p-4 rounded-2xl bg-[#F4F5F7] border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="text-xs text-slate-500 font-medium">
-                  Use these questions directly to build a standardized 6-round recruitment assessment.
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCreateAssessmentWithQuestions}
-                  className="inline-flex items-center gap-2 bg-[#0F392B] hover:bg-[#184E3D] text-white px-5 py-2.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0"
-                >
-                  <span>Build Assessment with These Questions</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#F4F5F7] border border-slate-200/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <span className="text-xs text-slate-800 font-bold flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                    Standardized Six-Round Recruitment Framework Ready
+                  </span>
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    Create and publish this assessment directly, or customize round timers, weights, and rubrics in the wizard.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCustomizeInWizard}
+                    disabled={isCreatingAssessment}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-all cursor-pointer shadow-xs"
+                  >
+                    <span>Customize in Wizard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleInstantCreateAssessment}
+                    disabled={isCreatingAssessment}
+                    className="inline-flex items-center gap-2 bg-[#0F392B] hover:bg-[#184E3D] text-white px-5 py-2.5 rounded-full text-xs font-bold transition-all shadow-md cursor-pointer disabled:opacity-60"
+                  >
+                    {isCreatingAssessment ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
+                        <span>{creationStatusText || 'Creating Assessment...'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
+                        <span>⚡ Instant Create & View Assessment</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           )}

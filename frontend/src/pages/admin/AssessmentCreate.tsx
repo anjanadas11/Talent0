@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { assessmentApi } from '../../services/api';
+import { assessmentApi, questionApi } from '../../services/api';
 import {
   FileText,
   Layers,
@@ -49,6 +49,7 @@ interface RoundState {
 
 export const AssessmentCreate: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // 5-Step Wizard State
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -91,6 +92,28 @@ export const AssessmentCreate: React.FC = () => {
       sampleAnswerKey?: string;
     }>;
   } | null>(null);
+
+  // Auto-populate when navigated from AI Resume Skill Question Analyzer
+  useEffect(() => {
+    const imported = location.state?.resumeAnalysis;
+    if (imported) {
+      const candName = imported.candidateInfo?.name;
+      const roleName = imported.suggestedRole || 'Software Engineer';
+      setTitle(candName ? `Assessment: ${candName} - ${roleName}` : `Assessment: ${roleName}`);
+      setRole(roleName);
+      setDepartment('Engineering');
+      setTopic(imported.skills?.slice(0, 4).join(', ') || 'Software Engineering');
+      setJobDescription(
+        imported.summary || `Recruitment assessment for ${roleName}. Tailored according to candidate resume skills.`
+      );
+      if (imported.skills && imported.skills.length > 0) {
+        setSkillsList(imported.skills);
+      }
+      setExperienceLevel(imported.experienceYears > 5 ? 'Senior' : 'Mid-Level');
+      setMethod('RESUME');
+      setParsedResume(imported);
+    }
+  }, [location.state]);
 
   // Step 3: Standardized Six-Round Configuration (Fixed Order Non-Negotiable)
   const [expandedRounds, setExpandedRounds] = useState<Record<number, boolean>>({
@@ -366,6 +389,37 @@ export const AssessmentCreate: React.FC = () => {
         await assessmentApi.publish(createdAssessment.id);
       }
 
+      // If resume questions were passed, attach them to Round 3 (Technical Interview)
+      if (parsedResume?.questions && parsedResume.questions.length > 0 && createdAssessment?.id) {
+        const createdRounds = createdAssessment.rounds || [];
+        const techRound =
+          createdRounds.find(
+            (r: any) => r.roundType === RoundType.TECHNICAL_INTERVIEW || r.roundOrder === 3
+          ) || createdRounds[2];
+        if (techRound) {
+          await Promise.allSettled(
+            parsedResume.questions.map((q) =>
+              questionApi.create({
+                assessmentId: createdAssessment.id,
+                roundId: techRound.id,
+                questionText: q.questionText,
+                topic: q.skill || 'Technical Interview',
+                skill: q.skill || 'Core Competency',
+                difficulty: q.difficulty || 'Intermediate',
+                questionType: 'CODE',
+                expectedConcepts: q.expectedConcepts || [],
+                evaluationRubric: {
+                  excellent:
+                    q.sampleAnswerKey || 'Comprehensive understanding of principles and tradeoffs.',
+                  good: 'Sufficient explanation of core concepts with minor gaps.',
+                  inadequate: 'Fails to explain principles or address tradeoffs.',
+                },
+              })
+            )
+          ).catch(() => {});
+        }
+      }
+
       navigate(`/admin/assessments/${createdAssessment.id}`);
     } catch (err: unknown) {
       const anyErr = err as { response?: { data?: { error?: string } } };
@@ -459,6 +513,45 @@ export const AssessmentCreate: React.FC = () => {
             </div>
             <Badge variant="blue">Step 1 of 5</Badge>
           </div>
+
+          {/* AI Resume Pre-population Banner */}
+          {parsedResume && (
+            <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-in shadow-inner">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="h-10 w-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                    <span>Pre-filled from Gemini AI Resume Analysis</span>
+                    <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-mono border border-emerald-500/30">
+                      {parsedResume.questions?.length || 0} Questions Ready
+                    </span>
+                  </h4>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    Candidate: <strong className="text-white">{parsedResume.candidateInfo?.name || 'Detected Candidate'}</strong> • Role: <strong className="text-white">{parsedResume.suggestedRole || role}</strong> • {parsedResume.skills?.length || 0} Skills Loaded
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => handleSaveAssessment(true)}
+                disabled={isLoading}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold shrink-0 shadow-md flex items-center gap-1.5"
+              >
+                {isLoading ? (
+                  'Publishing...'
+                ) : (
+                  <>
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-200" />
+                    <span>⚡ 1-Click Publish Assessment Directly</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
