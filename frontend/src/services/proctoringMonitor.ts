@@ -42,6 +42,10 @@ export class ProctoringMonitor {
   private multipleFacesCount: number = 0;
   private lastReportedIncidentAt: Record<string, number> = {};
 
+  // Lightweight In-Browser Neural Face & Landmark Model (BlazeFace)
+  private blazefaceModel: any = null;
+  private isModelLoading: boolean = false;
+
   constructor(config: ProctoringMonitorConfig) {
     this.config = config;
     this.canvas = document.createElement('canvas');
@@ -71,6 +75,7 @@ export class ProctoringMonitor {
 
     // 3. Vision Loop for Face Presence, Single Person Enforcement & Gaze Deviation
     if (this.config.enableFaceTracking !== false) {
+      this.loadBlazeFaceModel();
       this.visionInterval = setInterval(() => {
         this.runVisionFrameAnalysis();
       }, 1000);
@@ -111,6 +116,48 @@ export class ProctoringMonitor {
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
       this.heartbeatInterval = null;
+    }
+  }
+
+  /**
+   * Helper to dynamically inject CDN scripts if not yet available
+   */
+  private injectScript(src: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) {
+        return resolve();
+      }
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = (e) => reject(e);
+      document.head.appendChild(script);
+    });
+  }
+
+  /**
+   * Asynchronously load lightweight BlazeFace neural face detection model (~200KB)
+   */
+  private async loadBlazeFaceModel(): Promise<void> {
+    if (this.blazefaceModel || this.isModelLoading) return;
+    this.isModelLoading = true;
+
+    try {
+      if (!(window as any).tf) {
+        await this.injectScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js');
+      }
+      if (!(window as any).blazeface) {
+        await this.injectScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.1.0/dist/blazeface.min.js');
+      }
+      if ((window as any).blazeface) {
+        this.blazefaceModel = await (window as any).blazeface.load();
+        console.log('[ProctoringMonitor] BlazeFace AI neural model active.');
+      }
+    } catch (err) {
+      console.warn('[ProctoringMonitor] BlazeFace model unavailable, operating on universal 2D Blob Engine:', err);
+    } finally {
+      this.isModelLoading = false;
     }
   }
 
@@ -305,7 +352,123 @@ export class ProctoringMonitor {
     }
 
     try {
-      // Step A: Check for native hardware-accelerated FaceDetector API
+      // Step A: Check for Lightweight BlazeFace Neural Network Face & Landmark Model (~200KB)
+      if (this.blazefaceModel) {
+        const predictions = await this.blazefaceModel.estimateFaces(video, false);
+        const validFaces = (predictions || []).filter((p: any) => {
+          const prob = p.probability ? p.probability[0] || p.probability : 1;
+          return prob >= 0.70;
+        });
+
+        // 1. Face absence
+        if (validFaces.length === 0) {
+          this.faceAbsentCount++;
+          if (this.faceAbsentCount >= 2) {
+            this.reportIncident(
+              IncidentType.FACE_NOT_DETECTED,
+              this.faceAbsentCount * 1000,
+              { detector: 'BlazeFaceNeuralModel' },
+              '⚠️ Face not detected! Please ensure your face is clearly visible and centered in the camera.',
+              IncidentSeverity.HIGH
+            );
+          }
+          this.notifyStatusChange({
+            faceDetected: false,
+            isLookingAway: false,
+            multipleFaces: false,
+            faceDetectionState: 'DETECTING',
+            faceDetectionAvailable: true,
+          });
+          return;
+        }
+
+        this.faceAbsentCount = 0;
+
+        // 2. Multiple people in camera
+        if (validFaces.length > 1) {
+          this.multipleFacesCount++;
+          if (this.multipleFacesCount >= 2) {
+            this.reportIncident(
+              IncidentType.MULTIPLE_FACES,
+              1000,
+              { detectedCount: validFaces.length, detector: 'BlazeFaceNeuralModel' },
+              '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.',
+              IncidentSeverity.HIGH
+            );
+          }
+          this.notifyStatusChange({
+            faceDetected: true,
+            isLookingAway: false,
+            multipleFaces: true,
+            faceDetectionState: 'DETECTING',
+            faceDetectionAvailable: true,
+          });
+          return;
+        }
+
+        this.multipleFacesCount = 0;
+
+        // 3. Single face verified: Exact 3D Facial Landmark Gaze Tracking
+        const face = validFaces[0];
+        const landmarks = face.landmarks;
+        let isLookingAway = false;
+
+        if (landmarks && landmarks.length >= 3) {
+          const rightEye = landmarks[0];
+          const leftEye = landmarks[1];
+          const noseTip = landmarks[2];
+
+          const eyeCenterX = (rightEye[0] + leftEye[0]) / 2;
+          const eyeCenterY = (rightEye[1] + leftEye[1]) / 2;
+          const eyeDist = Math.hypot(leftEye[0] - rightEye[0], leftEye[1] - rightEye[1]) || 1;
+
+          // Yaw offset: nose relative to eyes center
+          const yawOffset = (noseTip[0] - eyeCenterX) / eyeDist;
+          // Pitch ratio: vertical drop of nose relative to eye distance
+          const pitchRatio = (noseTip[1] - eyeCenterY) / eyeDist;
+
+          // Box center in video frame
+          const boxTopLeft = face.topLeft;
+          const boxBottomRight = face.bottomRight;
+          const faceCenterX = (boxTopLeft[0] + boxBottomRight[0]) / 2;
+          const videoW = video.videoWidth || this.canvas.width;
+          const normX = faceCenterX / videoW;
+
+          // Detect looking away (yaw deviation > 0.45, looking down at phone > 0.98, or off-center)
+          isLookingAway =
+            Math.abs(yawOffset) > 0.45 ||
+            pitchRatio > 0.98 ||
+            pitchRatio < 0.20 ||
+            normX < 0.22 ||
+            normX > 0.78;
+
+          if (isLookingAway) {
+            this.lookAwayCount++;
+            if (this.lookAwayCount >= 2) {
+              this.reportIncident(
+                IncidentType.LOOKING_AWAY,
+                this.lookAwayCount * 1000,
+                { yawOffset: yawOffset.toFixed(2), pitchRatio: pitchRatio.toFixed(2), detector: 'BlazeFaceNeuralModel' },
+                '⚠️ Looking away detected! Please keep your attention focused on the screen.',
+                IncidentSeverity.MEDIUM
+              );
+            }
+          } else {
+            this.lookAwayCount = 0;
+          }
+        }
+
+        this.notifyStatusChange({
+          faceDetected: true,
+          isLookingAway: this.lookAwayCount >= 2,
+          multipleFaces: false,
+          faceDetectionState: 'DETECTING',
+          faceDetectionAvailable: true,
+        });
+        return;
+      }
+
+      // Step B: Check for native hardware-accelerated FaceDetector API
       const hasNativeFaceDetector = typeof (window as any).FaceDetector === 'function';
 
       if (hasNativeFaceDetector) {
