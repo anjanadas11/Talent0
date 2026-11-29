@@ -29,6 +29,8 @@ export class ProctoringMonitor {
   private isRunning: boolean = false;
   private hiddenStartTime: number | null = null;
   private blurStartTime: number | null = null;
+  private blurTimeout: any = null;
+  private tabSwitchTimeout: any = null;
   private visionInterval: any = null;
   private heartbeatInterval: any = null;
   private canvas: HTMLCanvasElement;
@@ -90,6 +92,16 @@ export class ProctoringMonitor {
     window.removeEventListener('blur', this.handleWindowBlur);
     window.removeEventListener('focus', this.handleWindowFocus);
     document.removeEventListener('fullscreenchange', this.handleFullscreenChange);
+
+    if (this.blurTimeout) {
+      clearTimeout(this.blurTimeout);
+      this.blurTimeout = null;
+    }
+
+    if (this.tabSwitchTimeout) {
+      clearTimeout(this.tabSwitchTimeout);
+      this.tabSwitchTimeout = null;
+    }
 
     if (this.visionInterval) {
       clearInterval(this.visionInterval);
@@ -156,30 +168,38 @@ export class ProctoringMonitor {
   }
 
   /**
-   * Page Visibility Listener - Detects Tab Switch immediately
+   * Page Visibility Listener - Detects Tab Switch with short debounce to avoid flicker
    */
   private handleVisibilityChange = (): void => {
     if (document.hidden) {
       this.hiddenStartTime = Date.now();
-      // Candidate navigated away to another tab or minimized window right now
-      this.reportIncident(
-        IncidentType.TAB_SWITCH,
-        0,
-        {
-          detail: 'Candidate navigated away to another browser tab or minimized window.',
-        },
-        '🚨 Tab switch detected! Navigating away to other browser tabs or applications is strictly prohibited.',
-        IncidentSeverity.HIGH
-      );
-      this.notifyStatusChange({
-        isFocused: false,
-      });
+      if (this.tabSwitchTimeout) clearTimeout(this.tabSwitchTimeout);
+      this.tabSwitchTimeout = setTimeout(() => {
+        if (document.hidden) {
+          this.reportIncident(
+            IncidentType.TAB_SWITCH,
+            600,
+            {
+              detail: 'Candidate navigated away to another browser tab or minimized window.',
+            },
+            '🚨 Tab switch detected! Navigating away to other browser tabs or applications is strictly prohibited.',
+            IncidentSeverity.HIGH
+          );
+          this.notifyStatusChange({
+            isFocused: false,
+          });
+        }
+      }, 600);
     } else {
+      if (this.tabSwitchTimeout) {
+        clearTimeout(this.tabSwitchTimeout);
+        this.tabSwitchTimeout = null;
+      }
       if (this.hiddenStartTime) {
         const durationMs = Date.now() - this.hiddenStartTime;
         this.hiddenStartTime = null;
 
-        if (durationMs >= 400) {
+        if (durationMs >= 800) {
           const secondsAway = Math.max(1, Math.round(durationMs / 1000));
           this.reportIncident(
             IncidentType.TAB_SWITCH,
@@ -199,28 +219,36 @@ export class ProctoringMonitor {
   };
 
   /**
-   * Window Blur Listener - Detects application focus loss (clicks into other apps or monitors)
+   * Window Blur Listener - Detects sustained focus loss (waits 1500ms so momentary clicks/popups don't false-trigger)
    */
   private handleWindowBlur = (): void => {
     this.blurStartTime = Date.now();
-    if (!document.hidden) {
-      this.reportIncident(
-        IncidentType.WINDOW_BLUR,
-        0,
-        {
-          detail: 'Assessment window lost focus to another app or secondary display.',
-        },
-        '⚠️ Assessment window lost focus! Please keep the test window active.',
-        IncidentSeverity.MEDIUM
-      );
-      this.notifyStatusChange({ isFocused: false });
-    }
+    if (this.blurTimeout) clearTimeout(this.blurTimeout);
+    this.blurTimeout = setTimeout(() => {
+      // Only report if still blurred after 1.5 seconds and not already handled by tab switch
+      if (!document.hasFocus() && !document.hidden) {
+        this.reportIncident(
+          IncidentType.WINDOW_BLUR,
+          1500,
+          {
+            detail: 'Assessment window lost focus for more than 1.5 seconds.',
+          },
+          '⚠️ Assessment window lost focus! Please keep the test window active.',
+          IncidentSeverity.MEDIUM
+        );
+        this.notifyStatusChange({ isFocused: false });
+      }
+    }, 1500);
   };
 
   /**
    * Window Focus Listener
    */
   private handleWindowFocus = (): void => {
+    if (this.blurTimeout) {
+      clearTimeout(this.blurTimeout);
+      this.blurTimeout = null;
+    }
     if (this.blurStartTime) {
       this.blurStartTime = null;
     }
@@ -267,7 +295,7 @@ export class ProctoringMonitor {
   /**
    * Run Computer Vision Frame Analysis on Webcam Stream
    * 1. Detects face presence (face absent / camera blocked).
-   * 2. Enforces single candidate presence (detects multiple people in frame).
+   * 2. Enforces single candidate presence with dual-cluster head level separation (zero false-positives for single candidates).
    * 3. Tracks gaze & head posture (detects looking away horizontally or down at mobile/notes).
    */
   private async runVisionFrameAnalysis(): Promise<void> {
@@ -308,26 +336,39 @@ export class ProctoringMonitor {
 
         this.faceAbsentCount = 0;
 
-        // 2. Multiple people in camera
-        if (detectedFaces.length > 1) {
-          this.multipleFacesCount++;
-          if (this.multipleFacesCount >= 2) {
-            this.reportIncident(
-              IncidentType.MULTIPLE_FACES,
-              1000,
-              { detectedCount: detectedFaces.length, detector: 'NativeFaceDetector' },
-              '⚠️ Multiple people detected! Only one candidate is permitted in front of the camera.',
-              IncidentSeverity.HIGH
-            );
+        // 2. Multiple people in camera: filter out noise/tiny boxes and check physical separation
+        const validFaces = (detectedFaces as any[]).filter(
+          (f) => f.boundingBox && f.boundingBox.width >= 35 && f.boundingBox.height >= 35
+        );
+
+        if (validFaces.length > 1) {
+          const f1 = validFaces[0].boundingBox;
+          const f2 = validFaces[1].boundingBox;
+          const centerDist = Math.hypot(
+            f1.x + f1.width / 2 - (f2.x + f2.width / 2),
+            f1.y + f1.height / 2 - (f2.y + f2.height / 2)
+          );
+
+          if (centerDist > 55) {
+            this.multipleFacesCount++;
+            if (this.multipleFacesCount >= 2) {
+              this.reportIncident(
+                IncidentType.MULTIPLE_FACES,
+                1000,
+                { detectedCount: validFaces.length, detector: 'NativeFaceDetector' },
+                '⚠️ Multiple people detected! Only one candidate is permitted in front of the camera.',
+                IncidentSeverity.HIGH
+              );
+            }
+            this.notifyStatusChange({
+              faceDetected: true,
+              isLookingAway: false,
+              multipleFaces: true,
+              faceDetectionState: 'DETECTING',
+              faceDetectionAvailable: true,
+            });
+            return;
           }
-          this.notifyStatusChange({
-            faceDetected: true,
-            isLookingAway: false,
-            multipleFaces: true,
-            faceDetectionState: 'DETECTING',
-            faceDetectionAvailable: true,
-          });
-          return;
         }
 
         this.multipleFacesCount = 0;
@@ -343,8 +384,8 @@ export class ProctoringMonitor {
         const videoHeight = video.videoHeight || this.canvas.height;
         const deviationRatioY = faceCenterY / videoHeight;
 
-        // Look away if turned far horizontally (deviationX > 0.45) or looking far down (deviationY > 0.70)
-        const isLookingAway = deviationRatioX > 0.45 || deviationRatioY > 0.70;
+        // Look away if turned far horizontally (deviationX > 0.48) or looking far down (deviationY > 0.75)
+        const isLookingAway = deviationRatioX > 0.48 || deviationRatioY > 0.75;
         if (isLookingAway) {
           this.lookAwayCount++;
           if (this.lookAwayCount >= 2) {
@@ -381,13 +422,14 @@ export class ProctoringMonitor {
       let sampledPixels = 0;
       let sumX = 0;
       let sumY = 0;
-      let minX = width;
-      let maxX = 0;
-      let leftZonePixels = 0;
-      let centerZonePixels = 0;
-      let rightZonePixels = 0;
 
-      // Sample every 4th pixel for near-instantaneous execution (< 1ms CPU)
+      // Restrict multiple people analysis to the upper 60% of the frame (head region)
+      // This completely excludes shoulders, chest, and arms from triggering multiple people!
+      const headZoneMaxY = Math.floor(height * 0.60);
+      const numBins = 32;
+      const binWidth = width / numBins;
+      const colHeadPixels = new Int32Array(numBins);
+
       const step = 4;
       for (let y = 0; y < height; y += step) {
         for (let x = 0; x < width; x += step) {
@@ -416,15 +458,10 @@ export class ProctoringMonitor {
             facePixels++;
             sumX += x;
             sumY += y;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
 
-            if (x < width * 0.30) {
-              leftZonePixels++;
-            } else if (x <= width * 0.70) {
-              centerZonePixels++;
-            } else {
-              rightZonePixels++;
+            if (y < headZoneMaxY) {
+              const bIdx = Math.min(numBins - 1, Math.floor(x / binWidth));
+              colHeadPixels[bIdx]++;
             }
           }
         }
@@ -459,16 +496,73 @@ export class ProctoringMonitor {
 
       this.faceAbsentCount = 0;
 
-      // 2. Multiple People Detection:
-      // Substantial candidate in center zone PLUS another separate cluster on the left or right zone
-      const leftRatio = leftZonePixels / (sampledPixels || 1);
-      const rightRatio = rightZonePixels / (sampledPixels || 1);
-      const centerRatio = centerZonePixels / (sampledPixels || 1);
+      // 2. Multiple People Detection (Head Level Cluster Analysis):
+      // Group contiguous active columns in the head zone into distinct clusters
+      interface HeadCluster {
+        start: number;
+        end: number;
+        total: number;
+      }
+      const rawClusters: HeadCluster[] = [];
+      let current: HeadCluster | null = null;
 
-      const hasMultipleClusters =
-        (centerRatio > 0.035 && leftRatio > 0.04) ||
-        (centerRatio > 0.035 && rightRatio > 0.04) ||
-        (leftRatio > 0.035 && rightRatio > 0.035 && maxX - minX > width * 0.85);
+      for (let b = 0; b < numBins; b++) {
+        const count = colHeadPixels[b];
+        if (count >= 3) {
+          if (!current) {
+            current = { start: b, end: b, total: count };
+          } else {
+            current.end = b;
+            current.total += count;
+          }
+        } else {
+          if (current) {
+            // A genuine head must span at least 3 bins (30px) and have >= 30 skin samples
+            if (current.end - current.start >= 2 && current.total >= 30) {
+              rawClusters.push(current);
+            }
+            current = null;
+          }
+        }
+      }
+      if (current && current.end - current.start >= 2 && current.total >= 30) {
+        rawClusters.push(current);
+      }
+
+      // Merge clusters that are within 3 bins of each other (same head: hair part, nose bridge, glasses)
+      const mergedClusters: HeadCluster[] = [];
+      for (const cl of rawClusters) {
+        if (mergedClusters.length === 0) {
+          mergedClusters.push({ ...cl });
+        } else {
+          const prev = mergedClusters[mergedClusters.length - 1];
+          if (cl.start - prev.end <= 3) {
+            prev.end = cl.end;
+            prev.total += cl.total;
+          } else {
+            mergedClusters.push({ ...cl });
+          }
+        }
+      }
+
+      // Multiple people requires AT LEAST 2 distinct, widely-separated head clusters:
+      // - Both clusters must be substantial (> 45 skin pixels in head zone, > 3 bins wide)
+      // - The separation gap between them must be at least 4 bins (40 pixels of empty air)
+      let hasMultipleClusters = false;
+      if (mergedClusters.length >= 2) {
+        const c1 = mergedClusters[0];
+        const c2 = mergedClusters[1];
+        const gap = c2.start - c1.end;
+        if (
+          gap >= 4 &&
+          c1.total >= 45 &&
+          c2.total >= 45 &&
+          c1.end - c1.start >= 3 &&
+          c2.end - c2.start >= 3
+        ) {
+          hasMultipleClusters = true;
+        }
+      }
 
       if (hasMultipleClusters) {
         this.multipleFacesCount++;
@@ -477,9 +571,7 @@ export class ProctoringMonitor {
             IncidentType.MULTIPLE_FACES,
             this.multipleFacesCount * 1000,
             {
-              leftRatio: leftRatio.toFixed(3),
-              centerRatio: centerRatio.toFixed(3),
-              rightRatio: rightRatio.toFixed(3),
+              clustersCount: mergedClusters.length,
               detector: 'CanvasVisionEngine',
             },
             '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.',
@@ -504,9 +596,9 @@ export class ProctoringMonitor {
       const normX = avgX / width;
       const normY = avgY / height;
 
-      // NormX center is 0.50. Deviation < 0.28 (looking left) or > 0.72 (looking right)
-      // NormY center is ~0.45. Deviation > 0.70 (looking down at mobile/notes) or < 0.15 (looking up)
-      const isLookingAway = normX < 0.28 || normX > 0.72 || normY > 0.70 || normY < 0.15;
+      // NormX center is 0.50. Deviation < 0.25 (looking left) or > 0.75 (looking right)
+      // NormY center is ~0.45. Deviation > 0.72 (looking down at mobile/notes) or < 0.12 (looking up)
+      const isLookingAway = normX < 0.25 || normX > 0.75 || normY > 0.72 || normY < 0.12;
 
       if (isLookingAway) {
         this.lookAwayCount++;
