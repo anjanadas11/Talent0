@@ -258,7 +258,12 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
         streamRef.current = stream;
         if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+          const video = videoRef.current;
+          video.srcObject = stream;
+          video.setAttribute('playsinline', 'true');
+          video.setAttribute('webkit-playsinline', 'true');
+          video.muted = true;
+          video.play().catch(() => {});
         }
 
         setProctorStatus((prev) => ({
@@ -836,35 +841,37 @@ export const CandidateInterviewWorkspace: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col font-sans select-none">
       {/* Top Header Bar */}
-      <header className="h-16 border-b border-slate-800 bg-[#090e1a]/95 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-20">
+      <header className="min-h-14 sm:h-16 py-2 border-b border-slate-800 bg-[#090e1a]/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between shrink-0 z-20 gap-2">
         {/* Brand & Assessment Title */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center font-black text-white text-base shadow-lg shadow-blue-500/30">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-blue-600 flex items-center justify-center font-black text-white text-sm sm:text-base shadow-lg shadow-blue-500/30 shrink-0">
               T
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm tracking-tight text-white">{assessment?.title}</span>
-                <span className="text-[11px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-bold text-xs sm:text-sm tracking-tight text-white truncate max-w-[110px] xs:max-w-[160px] sm:max-w-xs md:max-w-md">
+                  {assessment?.title}
+                </span>
+                <span className="hidden xs:inline-flex text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium shrink-0">
                   {round?.title}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="hidden sm:block text-[11px] text-slate-400 truncate">
                 Candidate: <span className="text-slate-300 font-semibold">{candidate?.firstName} {candidate?.lastName}</span>
               </p>
             </div>
           </div>
         </div>
 
-        {/* Server Countdown Timer & Autosave Status */}
-        <div className="flex items-center gap-4">
+        {/* Server Countdown Timer & Actions */}
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Progression Roadmap Button */}
           <Button
             size="sm"
             variant="outline"
             onClick={() => setProgressionOpen(true)}
-            className="hidden sm:flex border-slate-700 bg-slate-900/60 text-cyan-400 hover:text-cyan-300 text-xs items-center gap-1.5"
+            className="hidden md:flex border-slate-700 bg-slate-900/60 text-cyan-400 hover:text-cyan-300 text-xs items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Round Roadmap</span>
@@ -894,9 +901,9 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
           {/* Proctoring Integrity Status Badge */}
           {proctorStrikes > 0 ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-rose-950/40 border-rose-500/50 text-rose-300 text-xs font-semibold animate-pulse">
-              <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
-              <span>{proctorStrikes} Warning{proctorStrikes > 1 ? 's' : ''}</span>
+            <div className="flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl border bg-rose-950/40 border-rose-500/50 text-rose-300 text-[10px] sm:text-xs font-semibold animate-pulse">
+              <AlertTriangle className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-rose-400 shrink-0" />
+              <span>{proctorStrikes} <span className="hidden xs:inline">Warning{proctorStrikes > 1 ? 's' : ''}</span></span>
             </div>
           ) : (
             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-emerald-950/30 border-emerald-500/30 text-emerald-300 text-xs font-medium">
@@ -907,7 +914,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
           {/* Timer Display */}
           <div
-            className={`flex items-center gap-2.5 px-4 py-1.5 rounded-xl border transition-all ${
+            className={`flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1 sm:px-4 sm:py-1.5 rounded-lg sm:rounded-xl border transition-all ${
               remainingSeconds <= 60
                 ? 'bg-rose-950/40 border-rose-500/60 text-rose-300 animate-pulse'
                 : remainingSeconds <= 300
@@ -915,8 +922,8 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                 : 'bg-slate-900 border-slate-700/80 text-emerald-400'
             }`}
           >
-            <Clock className="h-4 w-4" />
-            <span className="font-mono text-base font-bold tracking-wider">
+            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span className="font-mono text-xs sm:text-base font-bold tracking-wider">
               {formatTimer(remainingSeconds)}
             </span>
           </div>
@@ -925,10 +932,11 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             size="sm"
             variant="secondary"
             onClick={handleSaveAndProceed}
-            className="text-xs bg-blue-600 hover:bg-blue-500 text-white border-blue-500/30"
+            className="text-[11px] sm:text-xs px-2.5 py-1 sm:px-4 sm:py-1.5 bg-blue-600 hover:bg-blue-500 text-white border-blue-500/30 shrink-0"
           >
-            <span>Save & Proceed</span>
-            <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            <span className="hidden xs:inline">Save & Proceed</span>
+            <span className="xs:hidden">Next</span>
+            <ChevronRight className="h-3.5 w-3.5 ml-0.5 sm:ml-1" />
           </Button>
         </div>
       </header>

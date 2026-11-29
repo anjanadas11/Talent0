@@ -44,7 +44,10 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
   strikesCount = 0,
   onRequestFullscreen,
 }) => {
-  const [isMinimized, setIsMinimized] = useState(false);
+  // On mobile screens (<640px), start minimized as a compact floating pill
+  const [isMinimized, setIsMinimized] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
   const [activeWarning, setActiveWarning] = useState<{
     message: string;
     severity: string;
@@ -62,6 +65,30 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
     }
   }, [warning]);
 
+  // Ensure camera stream auto-plays inline on iOS Safari / Mobile
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) {
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.muted = true;
+      if (video.srcObject && video.paused) {
+        video.play().catch(() => {});
+      }
+    }
+  }, [videoRef, status.webcamActive]);
+
+  // Check if browser/device actually supports HTML Fullscreen (iPhone Safari does not)
+  const isFullscreenSupported =
+    typeof document !== 'undefined' &&
+    Boolean(
+      document.fullscreenEnabled ||
+        (document as any).webkitFullscreenEnabled ||
+        document.documentElement.requestFullscreen ||
+        (document.documentElement as any).webkitRequestFullscreen
+    ) &&
+    !/iPhone|iPod/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '');
+
   // Compute status outline style and badge based on vision state
   let borderStyle = 'border-emerald-500/60 shadow-emerald-500/10';
   let statusText = '1 Candidate Centered';
@@ -73,7 +100,7 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
     statusBadgeBg = 'bg-rose-500/30 text-rose-200 border-rose-500/50';
   } else if (status.multipleFaces) {
     borderStyle = 'border-rose-500 shadow-rose-500/30 animate-pulse';
-    statusText = 'Multiple People Detected';
+    statusText = 'Multiple People';
     statusBadgeBg = 'bg-rose-500/30 text-rose-200 border-rose-500/50';
   } else if (status.isLookingAway) {
     borderStyle = 'border-amber-500 shadow-amber-500/20 animate-pulse';
@@ -87,59 +114,59 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
     <>
       {/* High-Visibility Floating Warning Modal / Banner */}
       {activeWarning && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-xl w-full px-4 animate-in fade-in slide-in-from-top-6 duration-200">
+        <div className="fixed top-3 sm:top-14 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[calc(100%-20px)] sm:w-full px-1 sm:px-4 animate-in fade-in slide-in-from-top-4 duration-200">
           <div
-            className={`border shadow-2xl rounded-2xl p-4.5 backdrop-blur-xl transition-all ${
+            className={`border shadow-2xl rounded-xl sm:rounded-2xl p-3 sm:p-4.5 backdrop-blur-xl transition-all ${
               isHighSeverity
                 ? 'bg-rose-950/95 border-rose-500/70 shadow-rose-500/30 ring-2 ring-rose-500/40'
                 : 'bg-slate-900/95 border-amber-500/70 shadow-amber-500/20 ring-1 ring-amber-500/30'
             }`}
           >
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-start gap-2.5 sm:gap-3.5">
               <div
-                className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                className={`h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 border ${
                   isHighSeverity
                     ? 'bg-rose-500/25 border-rose-500/50 text-rose-300 animate-pulse'
                     : 'bg-amber-500/25 border-amber-500/50 text-amber-300'
                 }`}
               >
-                <AlertTriangle className="h-5 w-5" />
+                <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
 
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <span
-                    className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full tracking-wider ${
+                    className={`text-[9px] sm:text-[11px] font-extrabold uppercase px-1.5 sm:px-2 py-0.5 rounded-full tracking-wider ${
                       isHighSeverity
                         ? 'bg-rose-500/30 text-rose-200 border border-rose-500/50'
                         : 'bg-amber-500/30 text-amber-200 border border-amber-500/50'
                     }`}
                   >
-                    {isHighSeverity ? 'High Priority Proctor Warning' : 'Integrity Attention Warning'}
+                    {isHighSeverity ? 'Proctor Warning' : 'Attention Notice'}
                   </span>
                   {strikesCount > 0 && (
-                    <span className="text-[11px] font-bold text-slate-300 px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700">
+                    <span className="text-[9px] sm:text-[11px] font-bold text-slate-300 px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700">
                       Strike #{strikesCount}
                     </span>
                   )}
-                  <div className="flex items-center gap-1 text-[11px] text-slate-400 ml-auto">
-                    <Volume2 className="h-3.5 w-3.5" />
-                    <span>Audible Alert</span>
+                  <div className="flex items-center gap-1 text-[9px] sm:text-[11px] text-slate-400 ml-auto">
+                    <Volume2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                    <span className="hidden xs:inline">Audible Alert</span>
                   </div>
                 </div>
 
-                <p className="text-sm font-semibold text-white mt-1.5 leading-snug">
+                <p className="text-xs sm:text-sm font-semibold text-white mt-1 sm:mt-1.5 leading-snug">
                   {activeWarning.message}
                 </p>
 
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="hidden xs:block text-[10px] sm:text-xs text-slate-300 mt-0.5 sm:mt-1">
                   Assessments are strictly recorded and monitored. Repeated violations will result in candidate disqualification.
                 </p>
 
-                <div className="mt-3 flex items-center justify-end gap-2">
+                <div className="mt-2.5 sm:mt-3 flex items-center justify-end">
                   <button
                     onClick={() => setActiveWarning(null)}
-                    className={`text-xs font-bold px-4 py-1.5 rounded-lg transition-all shadow-md ${
+                    className={`w-full sm:w-auto text-[11px] sm:text-xs font-bold px-3 py-1.5 sm:px-4 sm:py-1.5 rounded-lg transition-all shadow-md text-center ${
                       isHighSeverity
                         ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/30'
                         : 'bg-amber-600 hover:bg-amber-500 text-white shadow-amber-600/30'
@@ -154,8 +181,8 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
         </div>
       )}
 
-      {/* Floating Fullscreen Re-entry Prompt if candidate exits fullscreen */}
-      {!status.isFullscreen && (
+      {/* Floating Fullscreen Re-entry Prompt (Only on platforms that actually support HTML Fullscreen) */}
+      {isFullscreenSupported && !status.isFullscreen && (
         <div className="fixed bottom-6 left-6 z-50 animate-bounce">
           <button
             onClick={onRequestFullscreen}
@@ -168,22 +195,40 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
       )}
 
       {/* Floating Picture-in-Picture Webcam Monitor Widget */}
-      <div className="fixed bottom-6 right-6 z-40 w-72 bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-800 shadow-2xl overflow-hidden transition-all duration-200">
+      <div
+        className={`fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-40 bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-800 shadow-2xl overflow-hidden transition-all duration-200 ${
+          isMinimized ? 'w-auto' : 'w-48 xs:w-56 sm:w-72'
+        }`}
+      >
         {/* Header Bar */}
-        <div className="px-3.5 py-2.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span className="text-[11px] font-bold text-slate-200 tracking-wide uppercase">AI Proctor</span>
+        <div
+          onClick={() => setIsMinimized(!isMinimized)}
+          className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-2 cursor-pointer select-none"
+        >
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-200 tracking-wide uppercase">
+              AI Proctor
+            </span>
             {isMonitoring && (
-              <span className="flex h-2 w-2 relative">
+              <span className="flex h-1.5 w-1.5 sm:h-2 sm:w-2 relative">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-emerald-500"></span>
+              </span>
+            )}
+            {/* When minimized, show short status pill in header */}
+            {isMinimized && (
+              <span className={`text-[9px] px-1.5 py-0.5 rounded-full border ${statusBadgeBg}`}>
+                {statusText}
               </span>
             )}
           </div>
           <button
-            onClick={() => setIsMinimized(!isMinimized)}
-            className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsMinimized(!isMinimized);
+            }}
+            className="text-slate-400 hover:text-white p-0.5 rounded hover:bg-slate-800 transition-colors"
             title={isMinimized ? 'Expand Monitor' : 'Minimize Monitor'}
           >
             {isMinimized ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -192,47 +237,88 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
 
         {/* Video Frame and Vision Indicators */}
         {!isMinimized && (
-          <div className="p-3 space-y-2.5">
+          <div className="p-2 sm:p-3 space-y-2">
             <div
-              className={`relative aspect-video rounded-xl overflow-hidden bg-black border-2 transition-all ${borderStyle}`}
+              className={`relative aspect-video rounded-lg sm:rounded-xl overflow-hidden bg-black border-2 transition-all ${borderStyle}`}
             >
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
+                // @ts-ignore
+                webkit-playsinline="true"
                 muted
                 className="w-full h-full object-cover transform -scale-x-100"
               />
 
-              {/* Centering Reticle Overlay (Simulates AI Facial Guidance) */}
-              <div className="absolute inset-4 border border-dashed border-white/20 rounded-lg pointer-events-none flex items-center justify-center">
-                <div className="w-2.5 h-2.5 border-t border-l border-white/40 absolute top-0 left-0" />
-                <div className="w-2.5 h-2.5 border-t border-r border-white/40 absolute top-0 right-0" />
-                <div className="w-2.5 h-2.5 border-b border-l border-white/40 absolute bottom-0 left-0" />
-                <div className="w-2.5 h-2.5 border-b border-r border-white/40 absolute bottom-0 right-0" />
+              {/* Centering Reticle Overlay */}
+              <div className="absolute inset-2 sm:inset-4 border border-dashed border-white/20 rounded pointer-events-none flex items-center justify-center">
+                <div className="w-2 h-2 border-t border-l border-white/40 absolute top-0 left-0" />
+                <div className="w-2 h-2 border-t border-r border-white/40 absolute top-0 right-0" />
+                <div className="w-2 h-2 border-b border-l border-white/40 absolute bottom-0 left-0" />
+                <div className="w-2 h-2 border-b border-r border-white/40 absolute bottom-0 right-0" />
               </div>
 
               {/* Status overlay badge */}
-              <div className="absolute top-2 left-2 right-2 flex justify-between items-center pointer-events-none">
+              <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-center pointer-events-none">
                 <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border backdrop-blur-md ${statusBadgeBg}`}
+                  className={`text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border backdrop-blur-md ${statusBadgeBg}`}
                 >
                   {statusText}
                 </span>
-                <Eye className="h-3.5 w-3.5 text-slate-300 drop-shadow" />
+                <Eye className="h-3 w-3 text-slate-300 drop-shadow" />
               </div>
 
               {!status.webcamActive && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-400 gap-1">
-                  <CameraOff className="h-6 w-6 text-rose-400" />
-                  <span className="text-[10px]">Webcam Paused / Inactive</span>
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-400 gap-0.5 sm:gap-1">
+                  <CameraOff className="h-4 w-4 sm:h-6 sm:w-6 text-rose-400" />
+                  <span className="text-[9px] sm:text-[10px]">Camera Paused</span>
                 </div>
               )}
             </div>
 
-            {/* Live Real-time Environmental Indicators */}
-            <div className="space-y-1.5 text-[10px]">
-              {/* Single Person Check */}
+            {/* Mobile Compact 2-Line Summary (Hidden on Desktop) */}
+            <div className="sm:hidden space-y-1 text-[9px]">
+              <div className="flex items-center justify-between p-1 rounded bg-slate-950/60 border border-slate-800">
+                <span className="text-slate-400">Presence:</span>
+                <span
+                  className={`font-semibold flex items-center gap-1 ${
+                    !status.faceDetected || status.multipleFaces ? 'text-rose-400' : 'text-emerald-400'
+                  }`}
+                >
+                  {!status.faceDetected ? (
+                    <>
+                      <UserX className="h-2.5 w-2.5" /> Missing
+                    </>
+                  ) : status.multipleFaces ? (
+                    <>
+                      <Users className="h-2.5 w-2.5" /> Multiple
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="h-2.5 w-2.5" /> 1 Verified
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between p-1 rounded bg-slate-950/60 border border-slate-800">
+                <span className="text-slate-400">Gaze:</span>
+                <span
+                  className={`font-semibold ${status.isLookingAway ? 'text-amber-400' : 'text-emerald-400'}`}
+                >
+                  {status.isLookingAway ? 'Looking Away' : 'Focused'}
+                </span>
+              </div>
+              {strikesCount > 0 && (
+                <div className="flex items-center justify-between px-1.5 py-0.5 rounded bg-rose-950/50 border border-rose-500/40 text-rose-300 font-bold">
+                  <span>Strikes:</span>
+                  <span>{strikesCount} ⚠️</span>
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Detailed Indicators (Hidden on Mobile) */}
+            <div className="hidden sm:block space-y-1.5 text-[10px]">
               <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
                 <span className="text-slate-400">Candidate Presence:</span>
                 {!status.faceDetected ? (
@@ -250,7 +336,6 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
                 )}
               </div>
 
-              {/* Gaze / Screen Attention */}
               <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
                 <span className="text-slate-400">Gaze Attention:</span>
                 {status.isLookingAway ? (
@@ -264,7 +349,6 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
                 )}
               </div>
 
-              {/* Tab Switch / Browser Focus */}
               <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950/60 border border-slate-800">
                 <span className="text-slate-400">Browser Tab:</span>
                 {!status.isFocused ? (
@@ -278,7 +362,6 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
                 )}
               </div>
 
-              {/* Integrity Strikes Counter */}
               <div
                 className={`flex items-center justify-between px-2 py-1 rounded-lg border ${
                   strikesCount > 0
@@ -298,13 +381,17 @@ export const CandidateProctoringOverlay: React.FC<CandidateProctoringOverlayProp
             </div>
 
             {/* Hardware Status Bottom Row */}
-            <div className="grid grid-cols-2 gap-1.5 text-[9px] pt-1 border-t border-slate-800/80">
+            <div className="grid grid-cols-2 gap-1 text-[8px] sm:text-[9px] pt-1 border-t border-slate-800/80">
               <div className="flex items-center gap-1 text-slate-400">
-                <Camera className={`h-2.5 w-2.5 ${status.webcamActive ? 'text-emerald-400' : 'text-rose-400'}`} />
-                <span>{status.webcamActive ? 'Camera ON' : 'Camera OFF'}</span>
+                <Camera
+                  className={`h-2.5 w-2.5 ${status.webcamActive ? 'text-emerald-400' : 'text-rose-400'}`}
+                />
+                <span>{status.webcamActive ? 'Cam ON' : 'Cam OFF'}</span>
               </div>
               <div className="flex items-center gap-1 text-slate-400">
-                <Mic className={`h-2.5 w-2.5 ${status.micActive ? 'text-emerald-400' : 'text-rose-400'}`} />
+                <Mic
+                  className={`h-2.5 w-2.5 ${status.micActive ? 'text-emerald-400' : 'text-rose-400'}`}
+                />
                 <span>{status.micActive ? 'Mic ON' : 'Mic OFF'}</span>
               </div>
             </div>
