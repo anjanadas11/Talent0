@@ -45,51 +45,51 @@ export const CandidateProgressionRoadmap: React.FC<Props> = ({
     switch (status) {
       case 'PASSED':
         return (
-          <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3" /> Passed
+          <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1 font-semibold">
+            <CheckCircle2 className="w-3 h-3 text-emerald-700" /> Passed
           </Badge>
         );
       case 'FAILED':
         return (
-          <Badge className="bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1">
+          <Badge className="bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 font-semibold">
             <XCircle className="w-3 h-3" /> Threshold Not Met
           </Badge>
         );
       case 'UNDER_REVIEW':
         return (
-          <Badge className="bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center gap-1">
-            <Clock className="w-3 h-3" /> Under Review
+          <Badge className="bg-purple-50 text-purple-800 border border-purple-200 flex items-center gap-1 font-semibold">
+            <Clock className="w-3 h-3 text-purple-700" /> Under Review
           </Badge>
         );
       case 'IN_PROGRESS':
         return (
-          <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/30 animate-pulse flex items-center gap-1">
-            <PlayCircle className="w-3 h-3" /> Active Session
+          <Badge className="bg-amber-50 text-amber-800 border border-amber-200 animate-pulse flex items-center gap-1 font-semibold">
+            <PlayCircle className="w-3 h-3 text-amber-700" /> Active Session
           </Badge>
         );
       case 'AVAILABLE':
         return (
-          <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center gap-1">
-            <Sparkles className="w-3 h-3" /> Ready to Start
+          <Badge className="bg-emerald-100/80 text-[#0F392B] border border-emerald-200 flex items-center gap-1 font-bold">
+            <Sparkles className="w-3 h-3 text-[#0F392B]" /> Ready to Start
           </Badge>
         );
       case 'WAIVED':
         return (
-          <Badge className="bg-slate-500/20 text-slate-400 border border-slate-500/30 flex items-center gap-1">
+          <Badge className="bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1">
             Waived
           </Badge>
         );
       case 'EXPIRED':
         return (
-          <Badge className="bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center gap-1">
+          <Badge className="bg-orange-50 text-orange-700 border border-orange-200 flex items-center gap-1">
             <ShieldAlert className="w-3 h-3" /> Expired
           </Badge>
         );
       case 'LOCKED':
       default:
         return (
-          <Badge className="bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1">
-            <Lock className="w-3 h-3" /> Locked
+          <Badge className="bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1">
+            <Lock className="w-3 h-3 text-slate-400" /> Locked
           </Badge>
         );
     }
@@ -115,13 +115,13 @@ export const CandidateProgressionRoadmap: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-2xl backdrop-blur-md">
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xl">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-base font-semibold text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-cyan-400" /> Standardized Six-Round Progression
+          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#0F392B]" /> Standardized Six-Round Progression
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Complete each mandatory interview round sequentially to unlock subsequent stages.
           </p>
         </div>
@@ -136,47 +136,47 @@ export const CandidateProgressionRoadmap: React.FC<Props> = ({
           return (
             <div
               key={round.id || round.roundId}
-              className={`relative rounded-lg p-4 border transition-all ${
+              className={`relative rounded-xl p-4 border transition-all ${
                 isCurrent
-                  ? 'bg-slate-800/80 border-cyan-500/50 ring-1 ring-cyan-500/30 shadow-lg shadow-cyan-500/10'
+                  ? 'bg-emerald-50/80 border-emerald-500 ring-1 ring-emerald-500/30 shadow-xs'
                   : isAvailable
-                  ? 'bg-slate-800/40 border-blue-500/40 hover:border-blue-400'
+                  ? 'bg-white border-slate-300 hover:border-slate-400 shadow-xs'
                   : isLocked
-                  ? 'bg-slate-900/50 border-slate-800/60 opacity-60'
-                  : 'bg-slate-800/30 border-slate-750'
+                  ? 'bg-slate-50 border-slate-200/60 opacity-60'
+                  : 'bg-slate-50 border-slate-200'
               }`}
             >
               <div className="flex items-start justify-between gap-2 mb-2">
-                <span className="text-[11px] font-mono text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/50">
+                <span className="text-[11px] font-mono text-[#0F392B] bg-emerald-100/60 px-2 py-0.5 rounded-full font-bold border border-emerald-200">
                   Round {round.roundOrder}
                 </span>
                 {getStatusBadge(round.status)}
               </div>
 
-              <h4 className="text-sm font-medium text-slate-200 line-clamp-1 mb-0.5">
+              <h4 className="text-sm font-semibold text-slate-900 line-clamp-1 mb-0.5">
                 {round.title}
               </h4>
-              <p className="text-[11px] text-cyan-400/80 mb-2 font-mono">
+              <p className="text-[11px] text-[#0F392B] mb-2 font-medium">
                 {getRoundTypeLabel(round.roundType)}
               </p>
 
-              <div className="space-y-1 text-xs text-slate-400 mb-3">
+              <div className="space-y-1 text-xs text-slate-600 mb-3">
                 <div className="flex items-center justify-between">
                   <span>Duration:</span>
-                  <span className="text-slate-300 font-mono">{round.timerMinutes} mins</span>
+                  <span className="text-slate-800 font-mono font-medium">{round.timerMinutes} mins</span>
                 </div>
                 {round.passingScore !== undefined && round.passingScore !== null && (
                   <div className="flex items-center justify-between">
                     <span>Passing Score:</span>
-                    <span className="text-slate-300 font-mono">{round.passingScore}/100</span>
+                    <span className="text-slate-800 font-mono font-medium">{round.passingScore}/100</span>
                   </div>
                 )}
                 {round.score !== undefined && round.score !== null && (
                   <div className="flex items-center justify-between font-medium">
                     <span>Your Score:</span>
                     <span
-                      className={`font-mono ${
-                        round.score >= (round.passingScore || 70) ? 'text-emerald-400' : 'text-red-400'
+                      className={`font-mono font-bold ${
+                        round.score >= (round.passingScore || 70) ? 'text-emerald-700' : 'text-rose-600'
                       }`}
                     >
                       {round.score}/100
@@ -186,7 +186,7 @@ export const CandidateProgressionRoadmap: React.FC<Props> = ({
               </div>
 
               {round.feedback && (
-                <p className="text-[11px] text-slate-400 bg-slate-950/40 p-2 rounded border border-slate-800 mb-3 italic">
+                <p className="text-[11px] text-slate-600 bg-slate-100 p-2 rounded-lg border border-slate-200 mb-3 italic">
                   "{round.feedback}"
                 </p>
               )}
@@ -195,7 +195,7 @@ export const CandidateProgressionRoadmap: React.FC<Props> = ({
                 <Button
                   size="sm"
                   onClick={() => onSelectRound(round.roundId)}
-                  className="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs py-1.5 flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20"
+                  className="w-full bg-[#0F392B] hover:bg-[#154636] text-white text-xs py-1.5 flex items-center justify-center gap-1.5 rounded-xl shadow-xs font-semibold"
                 >
                   Start Round <ArrowRight className="w-3.5 h-3.5" />
                 </Button>

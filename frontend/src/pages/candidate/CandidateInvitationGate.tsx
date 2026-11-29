@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { invitationApi, interviewApi } from '../../services/api';
@@ -290,23 +289,23 @@ export const CandidateInvitationGate: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Background glow accents */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-[#F4F5F7] text-slate-800 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Background soft glow accents */}
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-600/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-emerald-600/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-2xl mx-auto w-full z-10 space-y-6">
-        {/* Branding header */}
+        {/* Branding header in Donezo Theme */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 shadow-xl shadow-blue-500/25">
-            <Sparkles className="h-6 w-6 text-white" />
+          <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-[#0F392B] shadow-xs text-white">
+            <Sparkles className="h-6 w-6 text-emerald-300" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">TALENTO</h1>
-          <p className="text-xs text-slate-400">Candidate Interview & Assessment Portal</p>
+          <h1 className="text-2xl font-black tracking-tight text-slate-900">TALENTO</h1>
+          <p className="text-xs text-slate-500">Candidate Interview & Assessment Portal</p>
         </div>
 
         {error && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2.5">
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -314,10 +313,10 @@ export const CandidateInvitationGate: React.FC = () => {
 
         {/* State A: Manual Access Code Entry */}
         {!data && (
-          <Card className="p-8 space-y-6 bg-slate-900/90 border-slate-800">
+          <Card className="p-8 space-y-6 bg-white border-slate-200/80 shadow-xs rounded-2xl">
             <div className="text-center space-y-1">
-              <h2 className="text-lg font-bold text-white">Enter Candidate Access Code</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-lg font-bold text-slate-900">Enter Candidate Access Code</h2>
+              <p className="text-xs text-slate-500">
                 Please enter the secure invitation code provided in your interview email.
               </p>
             </div>
@@ -328,11 +327,11 @@ export const CandidateInvitationGate: React.FC = () => {
                 placeholder="TAL-XXXX-XXXX"
                 value={inputCode}
                 onChange={(e) => setInputCode(e.target.value.toUpperCase())}
-                className="text-center text-lg font-mono tracking-widest uppercase font-bold"
+                className="text-center text-lg font-mono tracking-widest uppercase font-bold bg-slate-50 border-slate-200 text-slate-900 focus:border-[#0F392B]"
                 required
               />
 
-              <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 px-1">
                 <span>Enter code from interview invitation</span>
                 <button
                   type="button"
@@ -340,19 +339,19 @@ export const CandidateInvitationGate: React.FC = () => {
                     setInputCode('TAL-2026');
                     verifyTokenOrCode(undefined, 'TAL-2026');
                   }}
-                  className="text-blue-400 hover:text-blue-300 font-bold underline cursor-pointer"
+                  className="text-[#0F392B] hover:text-[#154636] font-bold underline cursor-pointer"
                 >
                   Quick Demo Code: TAL-2026
                 </button>
               </div>
 
-              <Button type="submit" size="lg" className="w-full" isLoading={isLoading}>
+              <Button type="submit" size="lg" className="w-full bg-[#0F392B] hover:bg-[#154636] text-white rounded-xl shadow-xs font-semibold" isLoading={isLoading}>
                 Verify & Enter Interview <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </form>
 
-            <div className="pt-4 border-t border-slate-800/80 text-center">
-              <p className="text-[11px] text-slate-400">
+            <div className="pt-4 border-t border-slate-100 text-center">
+              <p className="text-[11px] text-slate-500">
                 Need assistance? Contact your hiring manager or recruiting team.
               </p>
             </div>
@@ -362,38 +361,40 @@ export const CandidateInvitationGate: React.FC = () => {
         {/* State B: Verified Assessment Invitation Details */}
         {data && (
           <div className="space-y-6">
-            <Card className="p-6 space-y-5 bg-slate-900/90 border-slate-800">
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-800">
+            <Card className="p-6 space-y-5 bg-white border-slate-200/80 shadow-xs rounded-2xl">
+              <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
                 <div>
-                  <Badge variant="blue">{data.assessment.organizationName}</Badge>
-                  <h2 className="text-xl font-bold text-white mt-1.5">{data.assessment.title}</h2>
-                  <div className="text-xs text-slate-400 mt-0.5">
-                    Role: <span className="text-slate-200 font-semibold">{data.assessment.role}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    {data.assessment.organizationName}
+                  </span>
+                  <h2 className="text-xl font-bold text-slate-900 mt-1.5">{data.assessment.title}</h2>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Role: <span className="text-slate-800 font-semibold">{data.assessment.role}</span>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-xs text-slate-400">Candidate</div>
-                  <div className="font-bold text-sm text-slate-200">
+                  <div className="text-xs text-slate-500">Candidate</div>
+                  <div className="font-bold text-sm text-slate-900">
                     {data.candidate.firstName} {data.candidate.lastName}
                   </div>
-                  <div className="text-[11px] text-slate-400">{data.candidate.email}</div>
+                  <div className="text-[11px] text-slate-500">{data.candidate.email}</div>
                 </div>
               </div>
 
               {/* Assessment Specs Grid */}
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Duration</span>
-                  <span className="font-bold text-base text-white">{data.assessment.durationMinutes} mins</span>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 block">Duration</span>
+                  <span className="font-bold text-base text-slate-900">{data.assessment.durationMinutes} mins</span>
                 </div>
-                <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Rounds</span>
-                  <span className="font-bold text-base text-white">{data.assessment.totalRounds}</span>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 block">Total Rounds</span>
+                  <span className="font-bold text-base text-slate-900">{data.assessment.totalRounds}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Attempts Left</span>
-                  <span className="font-bold text-base text-emerald-400">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 block">Attempts Left</span>
+                  <span className="font-bold text-base text-[#0F392B]">
                     {data.maxAttempts - data.attemptsUsed}
                   </span>
                 </div>
@@ -401,70 +402,72 @@ export const CandidateInvitationGate: React.FC = () => {
 
               {/* Round Preview */}
               <div className="space-y-2.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Assigned Interview Rounds
                 </h3>
                 <div className="space-y-2">
                   {data.assessment.rounds.map((round) => (
                     <div
                       key={round.id}
-                      className="p-3 rounded-lg bg-slate-950/50 border border-slate-800 flex items-center justify-between text-xs"
+                      className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className="h-6 w-6 rounded bg-blue-600/20 text-blue-400 font-bold flex items-center justify-center text-[10px]">
+                        <span className="h-6 w-6 rounded-lg bg-[#0F392B] text-white font-bold flex items-center justify-center text-[10px]">
                           R{round.roundOrder}
                         </span>
                         <div>
-                          <div className="font-bold text-slate-200">{round.title}</div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="font-bold text-slate-900">{round.title}</div>
+                          <div className="text-[11px] text-slate-500">
                             {round.questionCount} questions • Answer modes: {round.allowedAnswerModes.join(', ')}
                           </div>
                         </div>
                       </div>
-                      <Badge variant="slate">{round.timerMinutes}m</Badge>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700">
+                        {round.timerMinutes}m
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Privacy and Proctoring Disclosures */}
-              <div className="p-4 rounded-xl bg-blue-950/20 border border-blue-900/30 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-blue-300">
-                  <ShieldCheck className="h-4 w-4" />
+              <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
+                  <ShieldCheck className="h-4 w-4 text-[#0F392B]" />
                   <span>Privacy, Security & Monitoring Disclosure</span>
                 </div>
-                <div className="text-[11px] text-slate-300 space-y-2 leading-relaxed">
+                <div className="text-[11px] text-slate-700 space-y-2 leading-relaxed">
                   <p>
                     To ensure fairness, this assessment utilizes transparent sensor monitoring:
                     browser tab visibility, window focus, fullscreen mode, and webcam face presence estimation.
                   </p>
-                  <ul className="list-disc list-inside space-y-1 text-slate-400 pl-1 text-[10px]">
-                    <li><strong className="text-slate-300">No Automated Disqualification:</strong> Monitoring flags are strictly advisory review cues for human recruiters. You will never be disqualified automatically.</li>
-                    <li><strong className="text-slate-300">No Covert Keystroke or Screen Scraping:</strong> Only the in-browser workspace is monitored.</li>
-                    <li><strong className="text-slate-300">Retention & Access:</strong> Visual review frames are encrypted, accessible only to authorized recruiters in your hiring organization, and retained for 30 days.</li>
-                    <li><strong className="text-slate-300">Accommodations:</strong> If you require technical accommodations, please inform your recruiter before starting.</li>
+                  <ul className="list-disc list-inside space-y-1 text-slate-600 pl-1 text-[10px]">
+                    <li><strong className="text-slate-900">No Automated Disqualification:</strong> Monitoring flags are strictly advisory review cues for human recruiters. You will never be disqualified automatically.</li>
+                    <li><strong className="text-slate-900">No Covert Keystroke or Screen Scraping:</strong> Only the in-browser workspace is monitored.</li>
+                    <li><strong className="text-slate-900">Retention & Access:</strong> Visual review frames are encrypted, accessible only to authorized recruiters in your hiring organization, and retained for 30 days.</li>
+                    <li><strong className="text-slate-900">Accommodations:</strong> If you require technical accommodations, please inform your recruiter before starting.</li>
                   </ul>
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-blue-900/30 text-xs">
-                  <label className="flex items-start gap-2.5 cursor-pointer text-slate-200">
+                <div className="space-y-2 pt-2 border-t border-emerald-200/60 text-xs">
+                  <label className="flex items-start gap-2.5 cursor-pointer text-slate-800">
                     <input
                       type="checkbox"
                       checked={consentProctoring}
                       onChange={(e) => setConsentProctoring(e.target.checked)}
-                      className="mt-0.5 rounded bg-slate-900 border-slate-700 text-blue-600"
+                      className="mt-0.5 rounded border-slate-300 text-[#0F392B] focus:ring-[#0F392B]"
                     />
                     <span>
                       I understand and consent to browser tab visibility monitoring and fullscreen requirements.
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-2.5 cursor-pointer text-slate-200">
+                  <label className="flex items-start gap-2.5 cursor-pointer text-slate-800">
                     <input
                       type="checkbox"
                       checked={consentAudioVideo}
                       onChange={(e) => setConsentAudioVideo(e.target.checked)}
-                      className="mt-0.5 rounded bg-slate-900 border-slate-700 text-blue-600"
+                      className="mt-0.5 rounded border-slate-300 text-[#0F392B] focus:ring-[#0F392B]"
                     />
                     <span>
                       I authorize camera and microphone usage for voice answers and presence verification.
@@ -476,7 +479,7 @@ export const CandidateInvitationGate: React.FC = () => {
               {/* Action */}
               <Button
                 size="lg"
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20"
+                className="w-full bg-[#0F392B] hover:bg-[#154636] text-white shadow-xs rounded-xl font-semibold"
                 disabled={!consentProctoring || !consentAudioVideo || startingSession}
                 onClick={async () => {
                   try {

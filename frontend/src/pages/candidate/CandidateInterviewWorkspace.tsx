@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { interviewApi, orchestrationApi } from '../../services/api';
 import { CandidateProgressionRoadmap } from '../../components/CandidateProgressionRoadmap';
 import { CandidateProctoringOverlay } from '../../components/CandidateProctoringOverlay';
@@ -829,22 +828,22 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#070b14] flex flex-col items-center justify-center text-slate-400">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue-500 border-t-transparent mb-4" />
-        <h3 className="text-base font-semibold text-slate-200">Entering Secure Interview Workspace...</h3>
-        <p className="text-xs text-slate-400 mt-1">Synchronizing server timer and interview questions...</p>
+      <div className="min-h-screen bg-[#F4F5F7] flex flex-col items-center justify-center text-slate-500">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#0F392B] border-t-transparent mb-4" />
+        <h3 className="text-base font-semibold text-slate-800">Entering Secure Interview Workspace...</h3>
+        <p className="text-xs text-slate-500 mt-1">Synchronizing server timer and interview questions...</p>
       </div>
     );
   }
 
   if (error || !currentQuestion) {
     return (
-      <div className="min-h-screen bg-[#070b14] flex flex-col items-center justify-center p-4">
-        <Card className="max-w-md w-full p-6 bg-slate-900 border-slate-800 text-center space-y-4">
-          <AlertTriangle className="h-10 w-10 text-rose-400 mx-auto" />
-          <h2 className="text-lg font-bold text-white">Interview Workspace Error</h2>
-          <p className="text-xs text-slate-400">{error || 'Session could not be loaded.'}</p>
-          <Button onClick={() => navigate('/invite')} className="w-full">
+      <div className="min-h-screen bg-[#F4F5F7] flex flex-col items-center justify-center p-4">
+        <Card className="max-w-md w-full p-6 bg-white border-slate-200 text-center space-y-4 shadow-sm rounded-2xl">
+          <AlertTriangle className="h-10 w-10 text-rose-500 mx-auto" />
+          <h2 className="text-lg font-bold text-slate-900">Interview Workspace Error</h2>
+          <p className="text-xs text-slate-500">{error || 'Session could not be loaded.'}</p>
+          <Button onClick={() => navigate('/invite')} className="w-full bg-[#0F392B] hover:bg-[#154636] text-white rounded-xl">
             Return to Entrance Gate
           </Button>
         </Card>
@@ -862,26 +861,26 @@ export const CandidateInterviewWorkspace: React.FC = () => {
   const charCount = currentAnswer.textAnswer.length;
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col font-sans select-none">
+    <div className="min-h-screen bg-[#F4F5F7] text-slate-800 flex flex-col font-sans select-none">
       {/* Top Header Bar */}
-      <header className="min-h-14 sm:h-16 py-2 border-b border-slate-800 bg-[#090e1a]/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between shrink-0 z-20 gap-2">
+      <header className="min-h-14 sm:h-16 py-2 border-b border-slate-200/80 bg-white shadow-xs px-3 sm:px-6 flex items-center justify-between shrink-0 z-20 gap-2">
         {/* Brand & Assessment Title */}
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-blue-600 flex items-center justify-center font-black text-white text-sm sm:text-base shadow-lg shadow-blue-500/30 shrink-0">
+            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#0F392B] flex items-center justify-center font-black text-white text-sm sm:text-base shadow-xs shrink-0">
               T
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="font-bold text-xs sm:text-sm tracking-tight text-white truncate max-w-[110px] xs:max-w-[160px] sm:max-w-xs md:max-w-md">
+                <span className="font-bold text-xs sm:text-sm tracking-tight text-slate-900 truncate max-w-[110px] xs:max-w-[160px] sm:max-w-xs md:max-w-md">
                   {assessment?.title}
                 </span>
-                <span className="hidden xs:inline-flex text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium shrink-0">
+                <span className="hidden xs:inline-flex text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold shrink-0">
                   {round?.title}
                 </span>
               </div>
-              <p className="hidden sm:block text-[11px] text-slate-400 truncate">
-                Candidate: <span className="text-slate-300 font-semibold">{candidate?.firstName} {candidate?.lastName}</span>
+              <p className="hidden sm:block text-[11px] text-slate-500 truncate">
+                Candidate: <span className="text-slate-800 font-semibold">{candidate?.firstName} {candidate?.lastName}</span>
               </p>
             </div>
           </div>
@@ -894,44 +893,44 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             size="sm"
             variant="outline"
             onClick={() => setProgressionOpen(true)}
-            className="hidden md:flex border-slate-700 bg-slate-900/60 text-cyan-400 hover:text-cyan-300 text-xs items-center gap-1.5"
+            className="hidden md:flex border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs items-center gap-1.5 shadow-xs rounded-xl"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
             <span>Round Roadmap</span>
           </Button>
 
           {/* Transparent Proctoring Status Pill */}
-          <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300">
+          <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-800 font-semibold">
             <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
             </span>
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="font-semibold text-emerald-400">Proctoring Active</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+            <span>Proctoring Active</span>
           </div>
 
           {/* Autosave Status Pill */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs">
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs text-slate-600">
             <div
               className={`h-2 w-2 rounded-full ${
                 autosaveStatus === 'Saving...'
-                  ? 'bg-amber-400 animate-ping'
-                  : 'bg-emerald-400'
+                  ? 'bg-amber-500 animate-ping'
+                  : 'bg-emerald-500'
               }`}
             />
-            <span className="text-slate-400">{autosaveStatus} {lastSavedTime ? `(${lastSavedTime})` : ''}</span>
+            <span className="text-slate-500">{autosaveStatus} {lastSavedTime ? `(${lastSavedTime})` : ''}</span>
           </div>
 
           {/* Proctoring Integrity Status Badge */}
           {proctorStrikes > 0 ? (
-            <div className="flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl border bg-rose-950/40 border-rose-500/50 text-rose-300 text-[10px] sm:text-xs font-semibold animate-pulse">
-              <AlertTriangle className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-rose-400 shrink-0" />
+            <div className="flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl border bg-rose-50 border-rose-200 text-rose-700 text-[10px] sm:text-xs font-semibold animate-pulse">
+              <AlertTriangle className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-rose-600 shrink-0" />
               <span>{proctorStrikes} <span className="hidden xs:inline">Warning{proctorStrikes > 1 ? 's' : ''}</span></span>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-emerald-950/30 border-emerald-500/30 text-emerald-300 text-xs font-medium">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Proctoring Active</span>
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800 text-xs font-medium">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Compliant</span>
             </div>
           )}
 
@@ -939,13 +938,13 @@ export const CandidateInterviewWorkspace: React.FC = () => {
           <div
             className={`flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1 sm:px-4 sm:py-1.5 rounded-lg sm:rounded-xl border transition-all ${
               remainingSeconds <= 60
-                ? 'bg-rose-950/40 border-rose-500/60 text-rose-300 animate-pulse'
+                ? 'bg-rose-50 border-rose-300 text-rose-700 animate-pulse'
                 : remainingSeconds <= 300
-                ? 'bg-amber-950/30 border-amber-500/40 text-amber-300'
-                : 'bg-slate-900 border-slate-700/80 text-emerald-400'
+                ? 'bg-amber-50 border-amber-300 text-amber-800'
+                : 'bg-white border-slate-200 text-slate-800 shadow-xs'
             }`}
           >
-            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-slate-500" />
             <span className="font-mono text-xs sm:text-base font-bold tracking-wider">
               {formatTimer(remainingSeconds)}
             </span>
@@ -953,9 +952,8 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
           <Button
             size="sm"
-            variant="secondary"
             onClick={handleSaveAndProceed}
-            className="text-[11px] sm:text-xs px-2.5 py-1 sm:px-4 sm:py-1.5 bg-blue-600 hover:bg-blue-500 text-white border-blue-500/30 shrink-0"
+            className="text-[11px] sm:text-xs px-2.5 py-1 sm:px-4 sm:py-1.5 bg-[#0F392B] hover:bg-[#154636] text-white shadow-xs rounded-xl font-semibold shrink-0"
           >
             <span className="hidden xs:inline">Save & Proceed</span>
             <span className="xs:hidden">Next</span>
@@ -980,13 +978,13 @@ export const CandidateInterviewWorkspace: React.FC = () => {
       {/* Workspace Grid (Left: AI Interviewer | Right: Answer Studio) */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
         {/* LEFT COLUMN: AI Interviewer & Question Card (4 cols) */}
-        <div className="lg:col-span-4 border-r border-slate-800 bg-[#090e1a]/60 flex flex-col overflow-y-auto p-5 space-y-5">
-          {/* AI Interviewer Avatar & Speech Bar */}
-          <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3 shadow-lg">
+        <div className="lg:col-span-4 border-r border-slate-200/80 bg-white flex flex-col overflow-y-auto p-4 sm:p-5 space-y-4 shadow-xs">
+          {/* AI Interviewer Avatar & Speech Bar in Rich Donezo Forest Green */}
+          <div className="p-4 rounded-2xl bg-[#0F392B] text-white space-y-3 shadow-sm border border-[#144837]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                  <div className="h-10 w-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white shadow-xs">
                     <Bot className="h-6 w-6" />
                   </div>
                   {isSpeaking && (
@@ -997,9 +995,9 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                 <div>
                   <h4 className="font-bold text-sm text-white flex items-center gap-1.5">
                     <span>Talento AI Interviewer</span>
-                    <Sparkles className="h-3.5 w-3.5 text-blue-400" />
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
                   </h4>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-emerald-100/80">
                     {isSpeaking ? 'Speaking question aloud...' : 'Listening & evaluating response'}
                   </p>
                 </div>
@@ -1009,10 +1007,10 @@ export const CandidateInterviewWorkspace: React.FC = () => {
               <button
                 onClick={handleSpeakQuestion}
                 title={isSpeaking ? 'Stop Spoken AI' : 'Listen to Question via AI'}
-                className={`p-2.5 rounded-lg border transition-all ${
+                className={`p-2.5 rounded-xl border transition-all ${
                   isSpeaking
-                    ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-500/30'
-                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white hover:bg-slate-700'
+                    ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
+                    : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
                 }`}
               >
                 {isSpeaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -1027,37 +1025,37 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                 Question {currentIndex + 1} of {questions.length}
               </span>
               <div className="flex items-center gap-1.5">
-                <Badge variant="blue" size="sm">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                   {currentQuestion.topic}
-                </Badge>
-                <Badge variant="amber" size="sm">
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   {currentQuestion.difficulty}
-                </Badge>
+                </span>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
-              <h3 className="text-sm font-semibold text-slate-100 leading-relaxed">
+            <div className="p-4 rounded-2xl bg-white border border-slate-200/80 space-y-3 shadow-xs">
+              <h3 className="text-sm font-semibold text-slate-900 leading-relaxed">
                 {currentQuestion.questionText}
               </h3>
 
               {currentQuestion.subtopic && (
-                <p className="text-xs text-slate-400">
-                  Focus Area: <span className="text-slate-300 font-medium">{currentQuestion.subtopic}</span>
+                <p className="text-xs text-slate-500">
+                  Focus Area: <span className="text-slate-800 font-medium">{currentQuestion.subtopic}</span>
                 </p>
               )}
             </div>
 
             {/* Expected Concepts Guidelines */}
             {currentQuestion.expectedConcepts && currentQuestion.expectedConcepts.length > 0 && (
-              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2">
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Key Architectural Concepts to Address:
                 </p>
-                <ul className="space-y-1 text-xs text-slate-300">
+                <ul className="space-y-1 text-xs text-slate-700">
                   {currentQuestion.expectedConcepts.map((concept, idx) => (
                     <li key={idx} className="flex items-center gap-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#0F392B]" />
                       <span>{concept}</span>
                     </li>
                   ))}
@@ -1067,8 +1065,8 @@ export const CandidateInterviewWorkspace: React.FC = () => {
           </div>
 
           {/* Quick Question Navigation Dots */}
-          <div className="mt-auto pt-4 border-t border-slate-800 flex items-center justify-between text-xs">
-            <span className="text-slate-400">Questions:</span>
+          <div className="mt-auto pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs">
+            <span className="text-slate-500 font-medium">Questions:</span>
             <div className="flex items-center gap-1.5">
               {questions.map((q, idx) => {
                 const isAnswered = Boolean(answers[q.id]?.textAnswer || answers[q.id]?.codeAnswer || answers[q.id]?.voiceAudioUrl);
@@ -1078,10 +1076,10 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                     onClick={() => setCurrentIndex(idx)}
                     className={`h-7 w-7 rounded-lg text-xs font-bold transition-all ${
                       idx === currentIndex
-                        ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30'
+                        ? 'bg-[#0F392B] text-white shadow-xs'
                         : isAnswered
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-slate-800 text-slate-400 hover:text-white'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {idx + 1}
@@ -1093,17 +1091,17 @@ export const CandidateInterviewWorkspace: React.FC = () => {
         </div>
 
         {/* RIGHT COLUMN: Multi-Modal Answer Workspace (8 cols) */}
-        <div className="lg:col-span-8 flex flex-col bg-[#0b1120] overflow-hidden">
+        <div className="lg:col-span-8 flex flex-col bg-[#F4F5F7] overflow-hidden">
           {/* Mode Switcher Tabs */}
-          <div className="h-12 border-b border-slate-800 bg-slate-900/60 px-5 flex items-center justify-between shrink-0">
+          <div className="h-12 border-b border-slate-200/80 bg-white px-5 flex items-center justify-between shrink-0 shadow-xs">
             <div className="flex items-center gap-1">
               {currentQuestion.allowedModes.includes('TEXT') && (
                 <button
                   onClick={() => setActiveTab('TEXT')}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
                     activeTab === 'TEXT'
-                      ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#0F392B] text-white shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5" />
@@ -1114,10 +1112,10 @@ export const CandidateInterviewWorkspace: React.FC = () => {
               {currentQuestion.allowedModes.includes('CODE') && (
                 <button
                   onClick={() => setActiveTab('CODE')}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
                     activeTab === 'CODE'
-                      ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#0F392B] text-white shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
                   <Code2 className="h-3.5 w-3.5" />
@@ -1128,10 +1126,10 @@ export const CandidateInterviewWorkspace: React.FC = () => {
               {currentQuestion.allowedModes.includes('VOICE') && (
                 <button
                   onClick={() => setActiveTab('VOICE')}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
                     activeTab === 'VOICE'
-                      ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#0F392B] text-white shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
                   <Mic className="h-3.5 w-3.5" />
@@ -1142,10 +1140,10 @@ export const CandidateInterviewWorkspace: React.FC = () => {
               {currentQuestion.allowedModes.includes('DRAWING') && (
                 <button
                   onClick={() => setActiveTab('DRAWING')}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
                     activeTab === 'DRAWING'
-                      ? 'bg-amber-600/20 text-amber-400 border border-amber-500/30 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#0F392B] text-white shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
                   <PenTool className="h-3.5 w-3.5" />
@@ -1155,7 +1153,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             </div>
 
             {/* Answer Mode Helper Status */}
-            <div className="text-[11px] text-slate-400 hidden sm:block">
+            <div className="text-[11px] text-slate-500 font-medium hidden sm:block">
               {activeTab === 'TEXT' && `${wordCount} words • ${charCount} chars`}
               {activeTab === 'CODE' && `Language: ${codeLang}`}
               {activeTab === 'VOICE' && (isRecording ? `Recording: ${recordingSeconds}s` : 'Voice Ready')}
@@ -1165,51 +1163,51 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
           {/* Round 6: Final HR Employment Preferences Banner */}
           {round?.roundType === 'FINAL_HR' && (
-            <div className="p-3 bg-purple-950/30 border-b border-purple-800/40 px-5 space-y-2">
+            <div className="p-3 bg-emerald-50/80 border-b border-emerald-200/80 px-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5" /> Employment & Administrative Preferences
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+                  <UserCheck className="w-3.5 h-3.5 text-emerald-700" /> Employment & Administrative Preferences
                 </span>
-                <span className="text-[10px] text-slate-400">Administrative details kept separate from technical competency</span>
+                <span className="text-[10px] text-slate-500">Administrative details kept separate from technical competency</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                 <div>
-                  <label className="text-[10px] text-slate-400 block mb-0.5">Expected Compensation</label>
+                  <label className="text-[10px] text-slate-600 font-medium block mb-0.5">Expected Compensation</label>
                   <input
                     type="text"
                     value={hrDetails.expectedSalary || ''}
                     onChange={(e) => handleHrDetailsChange('expectedSalary', e.target.value)}
                     placeholder="e.g. $140,000 / annum"
-                    className="w-full px-2 py-1 bg-slate-950 border border-slate-800 rounded text-slate-200 text-xs focus:outline-none focus:border-purple-500 font-mono"
+                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-slate-800 text-xs focus:outline-none focus:border-[#0F392B] font-mono shadow-xs"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-400 block mb-0.5">Notice Period (Days)</label>
+                  <label className="text-[10px] text-slate-600 font-medium block mb-0.5">Notice Period (Days)</label>
                   <input
                     type="number"
                     value={hrDetails.noticePeriodDays ?? ''}
                     onChange={(e) => handleHrDetailsChange('noticePeriodDays', e.target.value ? parseInt(e.target.value, 10) : undefined)}
                     placeholder="e.g. 30"
-                    className="w-full px-2 py-1 bg-slate-950 border border-slate-800 rounded text-slate-200 text-xs focus:outline-none focus:border-purple-500 font-mono"
+                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-slate-800 text-xs focus:outline-none focus:border-[#0F392B] font-mono shadow-xs"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-400 block mb-0.5">Location Preference</label>
+                  <label className="text-[10px] text-slate-600 font-medium block mb-0.5">Location Preference</label>
                   <input
                     type="text"
                     value={hrDetails.preferredLocation || ''}
                     onChange={(e) => handleHrDetailsChange('preferredLocation', e.target.value)}
                     placeholder="e.g. Remote / Hybrid / NYC"
-                    className="w-full px-2 py-1 bg-slate-950 border border-slate-800 rounded text-slate-200 text-xs focus:outline-none focus:border-purple-500"
+                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-slate-800 text-xs focus:outline-none focus:border-[#0F392B] shadow-xs"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-400 block mb-0.5">Earliest Start Date</label>
+                  <label className="text-[10px] text-slate-600 font-medium block mb-0.5">Earliest Start Date</label>
                   <input
                     type="date"
                     value={hrDetails.availabilityDate || ''}
                     onChange={(e) => handleHrDetailsChange('availabilityDate', e.target.value)}
-                    className="w-full px-2 py-1 bg-slate-950 border border-slate-800 rounded text-slate-200 text-xs focus:outline-none focus:border-purple-500 font-mono"
+                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-slate-800 text-xs focus:outline-none focus:border-[#0F392B] font-mono shadow-xs"
                   />
                 </div>
               </div>
@@ -1218,20 +1216,20 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
           {/* Round 2 / Objective Questions: Multiple Choice Options */}
           {currentQuestion.options && currentQuestion.options.length > 0 && (
-            <div className="p-4 bg-slate-900/80 border-b border-slate-800 px-5 space-y-3">
+            <div className="p-4 bg-white border-b border-slate-200/80 px-5 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0F392B]">
                     {currentQuestion.questionType === 'MULTIPLE_SELECT' ? 'Select All That Apply' : 'Select One Option'}
                   </span>
                   {currentQuestion.category && (
-                    <span className="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
+                    <span className="text-[10px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 font-medium">
                       Category: {currentQuestion.category}
                     </span>
                   )}
                 </div>
                 {currentQuestion.negativeMarking && currentQuestion.negativeMarking > 0 ? (
-                  <span className="text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded font-mono">
+                  <span className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full font-mono font-medium">
                     Negative Marking: -{currentQuestion.negativeMarking} points
                   </span>
                 ) : null}
@@ -1244,15 +1242,15 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                       key={optIdx}
                       type="button"
                       onClick={() => handleOptionToggle(opt)}
-                      className={`p-3 rounded-lg border text-left text-xs transition-all flex items-start gap-2.5 ${
+                      className={`p-3 rounded-xl border text-left text-xs transition-all flex items-start gap-2.5 ${
                         isSelected
-                          ? 'bg-cyan-950/60 border-cyan-500 text-white shadow-md shadow-cyan-500/10 ring-1 ring-cyan-500/30'
-                          : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
+                          ? 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-xs ring-1 ring-emerald-500/20'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
                       }`}
                     >
                       <div
                         className={`mt-0.5 h-4 w-4 shrink-0 rounded flex items-center justify-center border ${
-                          isSelected ? 'bg-cyan-500 border-cyan-400 text-black' : 'border-slate-700 bg-slate-900'
+                          isSelected ? 'bg-[#0F392B] border-[#0F392B] text-white' : 'border-slate-300 bg-white'
                         }`}
                       >
                         {isSelected && <CheckCircle2 className="w-3 h-3 stroke-[3]" />}
@@ -1267,13 +1265,13 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
           {/* Round 2 / Numerical Questions: Direct Numerical Input */}
           {currentQuestion.questionType === 'NUMERICAL' && (
-            <div className="p-4 bg-slate-900/80 border-b border-slate-800 px-5 space-y-2">
+            <div className="p-4 bg-white border-b border-slate-200/80 px-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#0F392B]">
                   Numerical Answer Input
                 </span>
                 {currentQuestion.negativeMarking && currentQuestion.negativeMarking > 0 ? (
-                  <span className="text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded font-mono">
+                  <span className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full font-mono font-medium">
                     Negative Marking: -{currentQuestion.negativeMarking} points
                   </span>
                 ) : null}
@@ -1289,9 +1287,9 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                   }
                   onChange={(e) => handleNumericalAnswerChange(e.target.value)}
                   placeholder="Enter exact numerical answer..."
-                  className="w-64 p-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono text-sm focus:outline-none focus:border-cyan-500"
+                  className="w-64 p-2 bg-white border border-slate-200 rounded-xl text-slate-900 font-mono text-sm focus:outline-none focus:border-[#0F392B] shadow-xs"
                 />
-                <span className="text-xs text-slate-400">Auto-graded on submission</span>
+                <span className="text-xs text-slate-500 font-medium">Auto-graded on submission</span>
               </div>
             </div>
           )}
@@ -1305,7 +1303,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                   value={currentAnswer.textAnswer}
                   onChange={(e) => handleTextAnswerChange(e.target.value)}
                   placeholder="Type your structured engineering response here. Include problem formulation, architectural tradeoffs, failure recovery strategies, and edge case mitigation..."
-                  className="w-full flex-1 p-4 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 text-sm leading-relaxed placeholder:text-slate-600 focus:outline-none focus:border-blue-500/60 font-mono resize-none"
+                  className="w-full flex-1 p-4 bg-white border border-slate-200/80 rounded-2xl text-slate-800 text-sm leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F392B]/20 focus:border-[#0F392B] font-mono resize-none shadow-xs"
                 />
               </div>
             )}
@@ -1314,13 +1312,13 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             {activeTab === 'CODE' && (
               <div className="h-full flex flex-col">
                 {/* Code Editor Header Controls */}
-                <div className="h-10 px-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-xs">
+                <div className="h-10 px-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-400">Language:</span>
+                    <span className="text-slate-500 font-medium">Language:</span>
                     <select
                       value={codeLang}
                       onChange={(e) => setCodeLang(e.target.value)}
-                      className="px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                      className="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0F392B]"
                     >
                       <option value="typescript">TypeScript</option>
                       <option value="javascript">JavaScript</option>
@@ -1333,14 +1331,14 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                       <option value="css">CSS</option>
                     </select>
                   </div>
-                  <span className="text-[11px] text-slate-400">Monaco Editor • Sandboxed Persistence</span>
+                  <span className="text-[11px] text-slate-500 font-medium">Monaco Editor • Sandboxed Persistence</span>
                 </div>
 
-                <div className="flex-1">
+                <div className="flex-1 bg-white">
                   <Editor
                     height="100%"
                     language={codeLang}
-                    theme="vs-dark"
+                    theme="light"
                     value={currentAnswer.codeAnswer || '// Write your code solution here\n\n'}
                     onChange={handleCodeAnswerChange}
                     options={{
@@ -1363,7 +1361,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                     className={`h-24 w-24 rounded-full flex items-center justify-center transition-all ${
                       isRecording
                         ? 'bg-rose-600 text-white shadow-xl shadow-rose-600/40 animate-pulse'
-                        : 'bg-slate-800 text-slate-300 border border-slate-700'
+                        : 'bg-emerald-50 text-[#0F392B] border-2 border-emerald-200'
                     }`}
                   >
                     {isRecording ? <Mic className="h-10 w-10" /> : <MicOff className="h-10 w-10" />}
@@ -1371,10 +1369,10 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-base font-bold text-slate-900">
                     {isRecording ? 'Recording Voice Response...' : 'Voice Recording Answer Mode'}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-slate-500 mt-1">
                     {isRecording
                       ? `Duration: ${recordingSeconds}s • Speak clearly into your microphone`
                       : 'Record your spoken answer. Your response will be saved and transcribed automatically.'}
@@ -1386,7 +1384,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                   {!isRecording ? (
                     <Button
                       onClick={startRecording}
-                      className="bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-2"
+                      className="bg-[#0F392B] hover:bg-[#154636] text-white flex items-center gap-2 rounded-xl shadow-xs"
                     >
                       <Mic className="h-4 w-4" />
                       <span>Start Recording</span>
@@ -1394,7 +1392,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                   ) : (
                     <Button
                       onClick={stopRecording}
-                      className="bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-2"
+                      className="bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-2 rounded-xl shadow-xs"
                     >
                       <Square className="h-4 w-4 fill-white" />
                       <span>Stop & Transcribe</span>
@@ -1404,19 +1402,19 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
                 {/* Audio Playback & Transcription Result */}
                 {audioBlobUrl && (
-                  <div className="w-full p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-left">
+                  <div className="w-full p-4 rounded-2xl bg-white border border-slate-200/80 space-y-3 text-left shadow-xs">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-300">Recorded Audio Playback:</span>
-                      {isTranscribing && <span className="text-purple-400 animate-pulse">Transcribing with AI...</span>}
+                      <span className="font-semibold text-slate-800">Recorded Audio Playback:</span>
+                      {isTranscribing && <span className="text-emerald-700 font-medium animate-pulse">Transcribing with AI...</span>}
                     </div>
                     <audio src={audioBlobUrl} controls className="w-full h-10" />
 
                     {currentAnswer.voiceTranscript && (
-                      <div className="pt-2 border-t border-slate-850">
-                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                      <div className="pt-2 border-t border-slate-100">
+                        <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                           Speech-To-Text Transcript:
                         </span>
-                        <p className="text-xs text-slate-200 italic leading-relaxed">
+                        <p className="text-xs text-slate-700 italic leading-relaxed">
                           "{currentAnswer.voiceTranscript}"
                         </p>
                       </div>
@@ -1430,38 +1428,38 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             {activeTab === 'DRAWING' && (
               <div className="h-full flex flex-col">
                 {/* Whiteboard Toolbar */}
-                <div className="h-12 px-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-xs shrink-0">
+                <div className="h-12 px-4 bg-white border-b border-slate-200/80 flex items-center justify-between text-xs shrink-0 shadow-xs">
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => setDrawingTool('pencil')}
                       title="Freehand Pencil"
-                      className={`p-1.5 rounded ${drawingTool === 'pencil' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                      className={`p-1.5 rounded-lg ${drawingTool === 'pencil' ? 'bg-[#0F392B] text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'}`}
                     >
                       <PenTool className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => setDrawingTool('eraser')}
                       title="Eraser"
-                      className={`p-1.5 rounded ${drawingTool === 'eraser' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                      className={`p-1.5 rounded-lg ${drawingTool === 'eraser' ? 'bg-[#0F392B] text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'}`}
                     >
                       <Eraser className="h-4 w-4" />
                     </button>
 
-                    <div className="h-4 w-px bg-slate-800 mx-1" />
+                    <div className="h-4 w-px bg-slate-200 mx-1" />
 
                     {/* Color Palette */}
                     <div className="flex items-center gap-1">
-                      {['#ffffff', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#a855f7'].map((c) => (
+                      {['#0F392B', '#1e293b', '#2563eb', '#10b981', '#f59e0b', '#ef4444'].map((c) => (
                         <button
                           key={c}
                           onClick={() => setStrokeColor(c)}
                           style={{ backgroundColor: c }}
-                          className={`h-4 w-4 rounded-full border ${strokeColor === c ? 'border-white scale-110' : 'border-transparent'}`}
+                          className={`h-4 w-4 rounded-full border ${strokeColor === c ? 'border-slate-800 scale-125' : 'border-slate-200'}`}
                         />
                       ))}
                     </div>
 
-                    <div className="h-4 w-px bg-slate-800 mx-1" />
+                    <div className="h-4 w-px bg-slate-200 mx-1" />
 
                     {/* Stroke width */}
                     <input
@@ -1470,7 +1468,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                       max={10}
                       value={strokeWidth}
                       onChange={(e) => setStrokeWidth(parseInt(e.target.value, 10))}
-                      className="w-16 h-1 bg-slate-800 rounded"
+                      className="w-16 h-1 bg-slate-200 rounded"
                       title="Brush Size"
                     />
                   </div>
@@ -1478,7 +1476,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleClearCanvas}
-                      className="p-1.5 rounded text-slate-400 hover:text-rose-400 text-xs flex items-center gap-1"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 text-xs flex items-center gap-1"
                       title="Clear Canvas"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
@@ -1488,7 +1486,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                     <Button
                       size="sm"
                       onClick={handleExportDrawingSnapshot}
-                      className="text-xs bg-amber-600 hover:bg-amber-500 text-white flex items-center gap-1 py-1"
+                      className="text-xs bg-[#0F392B] hover:bg-[#154636] text-white flex items-center gap-1 py-1 rounded-xl shadow-xs"
                     >
                       <Download className="h-3 w-3" />
                       <span>Capture & Attach</span>
@@ -1497,7 +1495,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                 </div>
 
                 {/* Canvas Drawing Surface */}
-                <div className="flex-1 bg-slate-950 flex items-center justify-center p-2 overflow-hidden">
+                <div className="flex-1 bg-slate-100 flex items-center justify-center p-2 overflow-hidden">
                   <canvas
                     ref={canvasRef}
                     width={900}
@@ -1506,7 +1504,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                     onMouseMove={drawOnCanvas}
                     onMouseUp={stopCanvasDrawing}
                     onMouseLeave={stopCanvasDrawing}
-                    className="border border-slate-800 rounded-lg cursor-crosshair shadow-2xl bg-[#0f172a]"
+                    className="border border-slate-200 rounded-2xl cursor-crosshair shadow-sm bg-white"
                   />
                 </div>
               </div>
@@ -1514,12 +1512,12 @@ export const CandidateInterviewWorkspace: React.FC = () => {
           </div>
 
           {/* Bottom Controls Bar */}
-          <div className="h-16 border-t border-slate-800 bg-[#090e1a]/95 px-6 flex items-center justify-between shrink-0">
+          <div className="h-16 border-t border-slate-200/80 bg-white px-6 flex items-center justify-between shrink-0 shadow-xs">
             <Button
-              variant="secondary"
+              variant="outline"
               disabled={currentIndex === 0}
               onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-              className="text-xs flex items-center gap-1.5"
+              className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs flex items-center gap-1.5 rounded-xl shadow-xs"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>Previous Question</span>
@@ -1528,7 +1526,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             <div className="flex items-center gap-3">
               <Button
                 onClick={handleSaveAndProceed}
-                className="bg-blue-600 hover:bg-blue-500 text-white text-xs flex items-center gap-1.5 shadow-lg shadow-blue-500/20"
+                className="bg-[#0F392B] hover:bg-[#154636] text-white text-xs flex items-center gap-1.5 shadow-sm rounded-xl font-semibold"
               >
                 <span>
                   {currentIndex === questions.length - 1
@@ -1570,36 +1568,36 @@ export const CandidateInterviewWorkspace: React.FC = () => {
 
       {/* Round Completion & Progression Dialog */}
       {roundCompletionModal && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <Card className="max-w-lg w-full bg-slate-900 border-slate-700 p-6 shadow-2xl text-center space-y-4">
-            <div className="h-12 w-12 rounded-full mx-auto flex items-center justify-center bg-cyan-500/10 border border-cyan-500/30">
-              <Sparkles className="w-6 h-6 text-cyan-400" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <Card className="max-w-lg w-full bg-white border-slate-200 p-6 shadow-2xl text-center space-y-4 rounded-2xl">
+            <div className="h-12 w-12 rounded-full mx-auto flex items-center justify-center bg-emerald-50 border border-emerald-200">
+              <Sparkles className="w-6 h-6 text-[#0F392B]" />
             </div>
 
-            <h3 className="text-lg font-bold text-white">
+            <h3 className="text-lg font-bold text-slate-900">
               {roundCompletionModal.status === 'ROUND_COMPLETED' && 'Round Complete!'}
               {roundCompletionModal.status === 'UNDER_REVIEW' && 'Round Under Recruiter Review'}
               {roundCompletionModal.status === 'DISQUALIFIED' && 'Assessment Concluded'}
               {roundCompletionModal.status === 'ASSESSMENT_COMPLETED' && 'Assessment Fully Completed!'}
             </h3>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               {roundCompletionModal.progressionMessage ||
                 'Your responses have been saved and processed according to the assessment progression policy.'}
             </p>
 
             {roundCompletionModal.score !== undefined && roundCompletionModal.score !== null && (
-              <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 text-xs flex justify-around">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs flex justify-around">
                 <div>
-                  <span className="text-slate-400 block">Your Score</span>
-                  <span className="text-sm font-bold text-cyan-400 font-mono">
+                  <span className="text-slate-500 block">Your Score</span>
+                  <span className="text-sm font-bold text-[#0F392B] font-mono">
                     {roundCompletionModal.score}/100
                   </span>
                 </div>
                 {roundCompletionModal.passingScore !== undefined && (
                   <div>
-                    <span className="text-slate-400 block">Passing Threshold</span>
-                    <span className="text-sm font-bold text-slate-300 font-mono">
+                    <span className="text-slate-500 block">Passing Threshold</span>
+                    <span className="text-sm font-bold text-slate-700 font-mono">
                       {roundCompletionModal.passingScore}/100
                     </span>
                   </div>
@@ -1614,7 +1612,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
                     setRoundCompletionModal(null);
                     navigate('/invite');
                   }}
-                  className="bg-blue-600 hover:bg-blue-500 text-white text-xs px-6 py-2 shadow-lg shadow-blue-500/30 flex items-center justify-center"
+                  className="bg-[#0F392B] hover:bg-[#154636] text-white text-xs px-6 py-2 shadow-xs rounded-xl font-semibold flex items-center justify-center"
                 >
                   Proceed to Next Round <ChevronRight className="w-4 h-4 ml-1.5" />
                 </Button>
