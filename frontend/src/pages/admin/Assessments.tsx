@@ -104,8 +104,18 @@ export const Assessments: React.FC = () => {
         : DEFAULT_MOCK_ASSESSMENTS;
       setAssessments(items);
     } catch {
-      // In static preview mode or offline, use sample mock assessment list
-      setAssessments(DEFAULT_MOCK_ASSESSMENTS);
+      // In static preview mode or offline, use sample mock assessment list combined with any locally created assessments
+      try {
+        const stored = localStorage.getItem('talento_custom_assessments');
+        const custom = stored ? JSON.parse(stored) : [];
+        const combined = [
+          ...custom,
+          ...DEFAULT_MOCK_ASSESSMENTS.filter((m) => !custom.some((c: any) => c.id === m.id)),
+        ];
+        setAssessments(combined);
+      } catch {
+        setAssessments(DEFAULT_MOCK_ASSESSMENTS);
+      }
     } finally {
       setIsLoading(false);
     }

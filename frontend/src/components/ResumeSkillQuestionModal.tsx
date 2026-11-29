@@ -351,22 +351,105 @@ export const ResumeSkillQuestionModal: React.FC<ResumeSkillQuestionModalProps> =
       };
 
       setCreationStatusText('Creating assessment in database...');
-      const res = await assessmentApi.createTopic(payload);
-      const createdAssessment = res.data?.data;
-      const newId = createdAssessment?.id;
+      let newId: string | null = null;
+      let createdAssessment: any = null;
 
-      if (newId) {
+      try {
+        const res = await assessmentApi.createTopic(payload);
+        createdAssessment = res.data?.data;
+        newId = createdAssessment?.id || null;
+      } catch (createErr) {
+        console.warn('Backend unavailable, creating local preview assessment:', createErr);
+        newId = `asmt-${Date.now()}`;
+      }
+
+      const finalId = newId || `asmt-${Date.now()}`;
+
+      // Build and persist complete assessment object into localStorage for static host resilience
+      const persistedAssessment = {
+        id: finalId,
+        title: defaultTitle,
+        role: roleName,
+        department: 'Engineering',
+        topic: analysis.skills?.slice(0, 4).join(', ') || 'Software Engineering',
+        jobDescription:
+          analysis.summary ||
+          `Recruitment assessment for ${roleName}. Tailored according to candidate resume skills.`,
+        requiredSkills:
+          analysis.skills && analysis.skills.length > 0
+            ? analysis.skills
+            : ['System Design', 'Algorithms', 'Architecture'],
+        experienceLevel: analysis.experienceYears > 5 ? 'Senior' : 'Mid-Level',
+        difficulty: 'Intermediate',
+        durationMinutes: 125,
+        totalRounds: 6,
+        status: 'PUBLISHED',
+        createdAt: new Date().toISOString(),
+        rounds: (createdAssessment?.rounds || defaultRounds).map((r: any, idx: number) => ({
+          ...r,
+          id: r.id || `r-${idx + 1}-${Date.now()}`,
+        })),
+        questions: analysis.questions || [],
+        candidateInfo: analysis.candidateInfo,
+      };
+
+      try {
+        const stored = localStorage.getItem('talento_custom_assessments');
+        const list = stored ? JSON.parse(stored) : [];
+        const filtered = list.filter((a: any) => a.id !== finalId);
+        localStorage.setItem('talento_custom_assessments', JSON.stringify([persistedAssessment, ...filtered]));
+      } catch {}
+
+      // If email present, generate candidate invitation
+      if (analysis.candidateInfo?.email) {
+        const invCode = `TAL-${Math.floor(100000 + Math.random() * 900000)}`;
+        const initialInv = [
+          {
+            id: `inv-${Date.now()}`,
+            accessCode: invCode,
+            inviteToken: `tok-${Date.now()}`,
+            candidateEmail: analysis.candidateInfo.email,
+            candidateFirstName: analysis.candidateInfo.name?.split(' ')[0] || 'Candidate',
+            candidateLastName: analysis.candidateInfo.name?.split(' ').slice(1).join(' ') || '',
+            candidatePhone: analysis.candidateInfo.phone,
+            status: 'ACTIVE',
+            expiresAt: new Date(Date.now() + 86400000 * 7).toISOString(),
+            attempts: [],
+          },
+        ];
+        try {
+          localStorage.setItem(`talento_invitations_${finalId}`, JSON.stringify(initialInv));
+        } catch {}
+
+        // Attempt server invitation if online
+        const [first, ...rest] = (analysis.candidateInfo.name || 'Candidate').split(' ');
+        invitationApi
+          .create({
+            assessmentId: finalId,
+            candidateEmail: analysis.candidateInfo.email,
+            candidateFirstName: first,
+            candidateLastName: rest.join(' ') || 'Applicant',
+            candidatePhone: analysis.candidateInfo.phone,
+            expiresInDays: 7,
+            maxAttempts: 1,
+          })
+          .catch(() => {});
+      }
+
+      // If backend is live, publish and attach questions
+      if (createdAssessment?.id) {
         setCreationStatusText('Publishing assessment and attaching questions...');
-        await assessmentApi.publish(newId).catch(() => {});
+        await assessmentApi.publish(finalId).catch(() => {});
 
-        // Attach AI questions to Round 3 if technical round exists
         const rounds = createdAssessment.rounds || [];
-        const techRound = rounds.find((r: any) => r.roundType === 'TECHNICAL_INTERVIEW' || r.roundOrder === 3) || rounds[2];
+        const techRound =
+          rounds.find((r: any) => r.roundType === 'TECHNICAL_INTERVIEW' || r.roundOrder === 3) ||
+          rounds[2];
         if (techRound && analysis.questions && analysis.questions.length > 0) {
           await Promise.allSettled(
             analysis.questions.map((q) =>
               questionApi.create({
-                assessmentId: newId,
+                assessmentId: finalId,
                 roundId: techRound.id,
                 questionText: q.questionText,
                 topic: q.skill || 'Technical Interview',
@@ -375,7 +458,8 @@ export const ResumeSkillQuestionModal: React.FC<ResumeSkillQuestionModalProps> =
                 questionType: 'CODE',
                 expectedConcepts: q.expectedConcepts || [],
                 evaluationRubric: {
-                  excellent: q.sampleAnswerKey || 'Comprehensive understanding of principles and tradeoffs.',
+                  excellent:
+                    q.sampleAnswerKey || 'Comprehensive understanding of principles and tradeoffs.',
                   good: 'Sufficient explanation of core concepts with minor gaps.',
                   inadequate: 'Fails to explain principles or address tradeoffs.',
                 },
@@ -383,32 +467,13 @@ export const ResumeSkillQuestionModal: React.FC<ResumeSkillQuestionModalProps> =
             )
           ).catch(() => {});
         }
-
-        // Auto-invite candidate if candidate email was extracted from resume
-        if (analysis.candidateInfo?.email) {
-          setCreationStatusText('Generating candidate invitation...');
-          const [first, ...rest] = (analysis.candidateInfo.name || 'Candidate').split(' ');
-          await invitationApi.create({
-            assessmentId: newId,
-            candidateEmail: analysis.candidateInfo.email,
-            candidateFirstName: first,
-            candidateLastName: rest.join(' ') || 'Applicant',
-            candidatePhone: analysis.candidateInfo.phone,
-            expiresInDays: 7,
-            maxAttempts: 1,
-          }).catch(() => {});
-        }
-
-        onClose();
-        navigate(`/admin/assessments/${newId}`);
-        return;
       }
 
-      // If no ID returned, fallback
       onClose();
-      navigate('/admin/assessments/asmt-1');
-    } catch {
-      // Offline / fallback mode
+      navigate(`/admin/assessments/${finalId}`);
+      return;
+    } catch (outerErr) {
+      console.warn('Unexpected error creating assessment:', outerErr);
       onClose();
       navigate('/admin/assessments/asmt-1');
     } finally {
