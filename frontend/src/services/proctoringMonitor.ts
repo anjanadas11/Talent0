@@ -496,8 +496,66 @@ export class ProctoringMonitor {
 
       this.faceAbsentCount = 0;
 
-      // 2. Multiple People Detection (Head Level Cluster Analysis):
-      // Group contiguous active columns in the head zone into distinct clusters
+      // 2. Comprehensive Multi-Person Detection:
+      // Metric A: Extreme Head Span (No single human head spans > 50% of the webcam width)
+      let minActiveBin = numBins;
+      let maxActiveBin = -1;
+      let totalHeadPixels = 0;
+      let leftHeadPixels = 0;   // bins 0..11  (left 37.5% of frame)
+      let rightHeadPixels = 0;  // bins 20..31 (right 37.5% of frame)
+
+      for (let b = 0; b < numBins; b++) {
+        const count = colHeadPixels[b];
+        totalHeadPixels += count;
+        if (count >= 4) {
+          if (b < minActiveBin) minActiveBin = b;
+          if (b > maxActiveBin) maxActiveBin = b;
+        }
+        if (b <= 11) leftHeadPixels += count;
+        if (b >= 20) rightHeadPixels += count;
+      }
+
+      const activeSpanBins = maxActiveBin >= minActiveBin ? maxActiveBin - minActiveBin + 1 : 0;
+      // Two people side-by-side span > 50% of the frame (>= 16 bins) with significant head pixels:
+      const hasExcessiveHeadSpan = activeSpanBins >= 16 && totalHeadPixels >= 100;
+
+      // Metric B: Simultaneous Left & Right Head Presence
+      // Two people sitting side-by-side have substantial head presence on the left AND right:
+      const hasSimultaneousSides = leftHeadPixels >= 35 && rightHeadPixels >= 35;
+
+      // Metric C: Bimodal Head Distribution (Two distinct peaks with a dip/valley between them)
+      const peaks: { bin: number; val: number }[] = [];
+      for (let b = 1; b < numBins - 1; b++) {
+        const val = colHeadPixels[b];
+        if (val >= 10 && val >= colHeadPixels[b - 1] && val >= colHeadPixels[b + 1]) {
+          peaks.push({ bin: b, val });
+        }
+      }
+
+      let hasBimodalHeadPeaks = false;
+      if (peaks.length >= 2) {
+        for (let i = 0; i < peaks.length; i++) {
+          for (let j = i + 1; j < peaks.length; j++) {
+            const p1 = peaks[i];
+            const p2 = peaks[j];
+            const dist = Math.abs(p2.bin - p1.bin);
+            if (dist >= 6) {
+              let minBetween = 99999;
+              for (let k = Math.min(p1.bin, p2.bin) + 1; k < Math.max(p1.bin, p2.bin); k++) {
+                if (colHeadPixels[k] < minBetween) minBetween = colHeadPixels[k];
+              }
+              const lowerPeak = Math.min(p1.val, p2.val);
+              if (minBetween <= lowerPeak * 0.70 || minBetween <= 8) {
+                hasBimodalHeadPeaks = true;
+                break;
+              }
+            }
+          }
+          if (hasBimodalHeadPeaks) break;
+        }
+      }
+
+      // Metric D: Distinct Separated Clusters (gap of >= 1 bin with low count)
       interface HeadCluster {
         start: number;
         end: number;
@@ -508,7 +566,7 @@ export class ProctoringMonitor {
 
       for (let b = 0; b < numBins; b++) {
         const count = colHeadPixels[b];
-        if (count >= 3) {
+        if (count >= 4) {
           if (!current) {
             current = { start: b, end: b, total: count };
           } else {
@@ -517,61 +575,39 @@ export class ProctoringMonitor {
           }
         } else {
           if (current) {
-            // A genuine head must span at least 3 bins (30px) and have >= 30 skin samples
-            if (current.end - current.start >= 2 && current.total >= 30) {
+            if (current.end - current.start >= 2 && current.total >= 25) {
               rawClusters.push(current);
             }
             current = null;
           }
         }
       }
-      if (current && current.end - current.start >= 2 && current.total >= 30) {
+      if (current && current.end - current.start >= 2 && current.total >= 25) {
         rawClusters.push(current);
       }
 
-      // Merge clusters that are within 3 bins of each other (same head: hair part, nose bridge, glasses)
-      const mergedClusters: HeadCluster[] = [];
-      for (const cl of rawClusters) {
-        if (mergedClusters.length === 0) {
-          mergedClusters.push({ ...cl });
-        } else {
-          const prev = mergedClusters[mergedClusters.length - 1];
-          if (cl.start - prev.end <= 3) {
-            prev.end = cl.end;
-            prev.total += cl.total;
-          } else {
-            mergedClusters.push({ ...cl });
-          }
-        }
-      }
+      const hasSeparatedClusters =
+        rawClusters.length >= 2 &&
+        rawClusters[rawClusters.length - 1].end - rawClusters[0].start >= 8;
 
-      // Multiple people requires AT LEAST 2 distinct, widely-separated head clusters:
-      // - Both clusters must be substantial (> 45 skin pixels in head zone, > 3 bins wide)
-      // - The separation gap between them must be at least 4 bins (40 pixels of empty air)
-      let hasMultipleClusters = false;
-      if (mergedClusters.length >= 2) {
-        const c1 = mergedClusters[0];
-        const c2 = mergedClusters[1];
-        const gap = c2.start - c1.end;
-        if (
-          gap >= 4 &&
-          c1.total >= 45 &&
-          c2.total >= 45 &&
-          c1.end - c1.start >= 3 &&
-          c2.end - c2.start >= 3
-        ) {
-          hasMultipleClusters = true;
-        }
-      }
+      const hasMultiplePeople =
+        hasSimultaneousSides ||
+        hasBimodalHeadPeaks ||
+        hasExcessiveHeadSpan ||
+        hasSeparatedClusters;
 
-      if (hasMultipleClusters) {
+      if (hasMultiplePeople) {
         this.multipleFacesCount++;
         if (this.multipleFacesCount >= 2) {
           this.reportIncident(
             IncidentType.MULTIPLE_FACES,
             this.multipleFacesCount * 1000,
             {
-              clustersCount: mergedClusters.length,
+              hasSimultaneousSides,
+              hasBimodalHeadPeaks,
+              hasExcessiveHeadSpan,
+              hasSeparatedClusters,
+              activeSpanBins,
               detector: 'CanvasVisionEngine',
             },
             '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.',
