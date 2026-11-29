@@ -13,6 +13,7 @@ import { RoundProgressionManagement } from './pages/admin/RoundProgressionManage
 import { CandidateIntelligenceProfile } from './pages/admin/CandidateIntelligenceProfile';
 import { CandidateInvitationGate } from './pages/candidate/CandidateInvitationGate';
 import { CandidateInterviewWorkspace } from './pages/candidate/CandidateInterviewWorkspace';
+import { Settings } from './pages/admin/Settings';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { UserRole } from '@talento/shared';
 
@@ -47,7 +48,7 @@ export const App: React.FC = () => {
             <Route path="proctoring" element={<Overview />} />
             <Route path="analytics" element={<Overview />} />
             <Route path="users" element={<Overview />} />
-            <Route path="settings" element={<Overview />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
         </Route>
 
