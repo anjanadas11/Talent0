@@ -181,14 +181,14 @@ export const RoundProgressionManagement: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-cyan-400" /> Round Progression & Recruiter Overrides
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-emerald-700" /> Round Progression & Recruiter Overrides
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
             Enforce dynamic passing thresholds, review borderline submissions, and audit manual progression overrides.
           </p>
         </div>
@@ -198,7 +198,7 @@ export const RoundProgressionManagement: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={loadData}
-            className="border-slate-700 text-slate-300 hover:text-white"
+            className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 rounded-full shadow-xs"
           >
             <RotateCcw className="w-4 h-4 mr-1.5" /> Refresh
           </Button>
@@ -206,82 +206,84 @@ export const RoundProgressionManagement: React.FC = () => {
       </div>
 
       {/* Metrics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-slate-900 border-slate-800 p-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Pending Reviews</span>
-            <span className="p-2 bg-purple-500/10 text-purple-400 rounded-lg">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pending Reviews</span>
+            <span className="p-2 bg-purple-50 text-purple-700 rounded-xl border border-purple-100">
               <Clock className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{(pendingReviews || []).length}</div>
-          <div className="text-xs text-purple-400 mt-1">Requires recruiter approval</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">{(pendingReviews || []).length}</div>
+          <div className="text-xs text-purple-700 mt-1 font-medium">Requires recruiter approval</div>
         </Card>
 
-        <Card className="bg-slate-900 border-slate-800 p-4">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Tracked Candidates</span>
-            <span className="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tracked Candidates</span>
+            <span className="p-2 bg-blue-50 text-blue-700 rounded-xl border border-blue-100">
               <Users className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{(candidates || []).length}</div>
-          <div className="text-xs text-slate-400 mt-1">Across all assessment rounds</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">{(candidates || []).length}</div>
+          <div className="text-xs text-slate-500 mt-1">Across all assessment rounds</div>
         </Card>
 
-        <Card className="bg-slate-900 border-slate-800 p-4">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Progression Rules</span>
-            <span className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Progression Rules</span>
+            <span className="p-2 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100">
+              <CheckCircle2 className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-sm font-semibold text-white mt-2">Dynamic Gating</div>
-          <div className="text-xs text-emerald-400 mt-1">Server-Authoritative Enforcement</div>
+          <div className="text-sm font-bold text-slate-900 mt-2">Dynamic Gating</div>
+          <div className="text-xs text-emerald-700 mt-1 font-medium">Server-Authoritative Enforcement</div>
         </Card>
 
-        <Card className="bg-slate-900 border-slate-800 p-4">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Audit Compliance</span>
-            <span className="p-2 bg-cyan-500/10 text-cyan-400 rounded-lg">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Audit Compliance</span>
+            <span className="p-2 bg-teal-50 text-teal-700 rounded-xl border border-teal-100">
               <ShieldCheck className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-sm font-semibold text-white mt-2">100% Logged</div>
-          <div className="text-xs text-cyan-400 mt-1">Mandatory reason required</div>
+          <div className="text-sm font-bold text-slate-900 mt-2">100% Logged</div>
+          <div className="text-xs text-teal-700 mt-1 font-medium">Mandatory reason required</div>
         </Card>
       </div>
 
       {/* Pending Reviews Section */}
       {(pendingReviews || []).length > 0 && (
-        <Card className="bg-slate-900/90 border-purple-500/30 p-5 shadow-xl">
+        <Card className="p-5 border-purple-200/80 bg-purple-50/30 shadow-xs">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-semibold text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-purple-400" /> Pending Recruiter Evaluations ({(pendingReviews || []).length})
+            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-purple-600" /> Pending Recruiter Evaluations ({(pendingReviews || []).length})
             </h3>
-            <span className="text-xs text-purple-300">Action Required</span>
+            <span className="text-xs text-purple-700 font-semibold bg-purple-100/70 px-2.5 py-0.5 rounded-full">
+              Action Required
+            </span>
           </div>
 
           <div className="space-y-3">
             {(pendingReviews || []).map((pr) => (
               <div
                 key={pr.id}
-                className="bg-slate-800/60 border border-slate-700/80 rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="bg-white border border-purple-100 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
               >
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-semibold text-white">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="text-sm font-bold text-slate-900">
                       {pr.attempt?.candidate?.firstName} {pr.attempt?.candidate?.lastName}
                     </span>
-                    <span className="text-xs text-slate-400">({pr.attempt?.candidate?.email})</span>
-                    <Badge className="bg-purple-500/20 text-purple-400 border border-purple-500/30 text-xs">
+                    <span className="text-xs text-slate-500">({pr.attempt?.candidate?.email})</span>
+                    <Badge className="bg-purple-50 text-purple-700 border border-purple-200 text-xs">
                       {formatRoundTitle(pr.roundOrder, pr.round?.title)}
                     </Badge>
                   </div>
-                  <div className="text-xs text-slate-400">
-                    Assessment: <span className="text-slate-300">{pr.attempt?.assessment?.title}</span> •
-                    Passing Threshold: <span className="text-slate-300">{pr.passingScore}/100</span> •
-                    Calculated Score: <span className="text-cyan-400 font-semibold">{pr.score ?? 'N/A'}/100</span>
+                  <div className="text-xs text-slate-500">
+                    Assessment: <span className="text-slate-800 font-medium">{pr.attempt?.assessment?.title}</span> •
+                    Passing Threshold: <span className="text-slate-800 font-medium">{pr.passingScore}/100</span> •
+                    Calculated Score: <span className="text-emerald-700 font-bold">{pr.score ?? 'N/A'}/100</span>
                   </div>
                 </div>
 
@@ -289,7 +291,7 @@ export const RoundProgressionManagement: React.FC = () => {
                   <Button
                     size="sm"
                     onClick={() => handleOpenOverride(pr.attemptId, pr.roundId)}
-                    className="bg-purple-600 hover:bg-purple-500 text-white text-xs px-3"
+                    className="bg-[#0F392B] hover:bg-[#184E3D] text-white text-xs px-3.5 rounded-full shadow-xs"
                   >
                     Evaluate & Override
                   </Button>
@@ -297,7 +299,7 @@ export const RoundProgressionManagement: React.FC = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => handleViewCandidateHistory(pr.attempt?.candidate?.id)}
-                    className="border-slate-700 text-slate-300 hover:text-white text-xs"
+                    className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 text-xs rounded-full"
                   >
                     <History className="w-3.5 h-3.5 mr-1" /> History
                   </Button>
@@ -309,17 +311,17 @@ export const RoundProgressionManagement: React.FC = () => {
       )}
 
       {/* Main Progression Roster */}
-      <Card className="bg-slate-900 border-slate-800 p-5">
+      <Card className="p-4 sm:p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
             {(['ALL', 'PENDING', 'FAILED', 'OVERRIDDEN'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setFilterTab(tab)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                   filterTab === tab
-                    ? 'bg-cyan-500 text-black font-semibold'
-                    : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#0F392B] text-white shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 {tab === 'ALL' && 'All Candidates'}
@@ -331,13 +333,13 @@ export const RoundProgressionManagement: React.FC = () => {
           </div>
 
           <div className="relative w-full md:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
               placeholder="Search candidate name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+              className="w-full bg-slate-50 border border-slate-200/90 rounded-full pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600"
             />
           </div>
         </div>
@@ -346,9 +348,9 @@ export const RoundProgressionManagement: React.FC = () => {
         {loading ? (
           <div className="p-8 text-center text-slate-400">Loading progression roster...</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-800/80 text-slate-400 uppercase font-mono border-b border-slate-700">
+          <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+            <table className="w-full text-left text-xs min-w-[550px]">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-semibold border-b border-slate-200/80">
                 <tr>
                   <th className="py-3 px-4">Candidate</th>
                   <th className="py-3 px-4">Email</th>
@@ -356,7 +358,7 @@ export const RoundProgressionManagement: React.FC = () => {
                   <th className="py-3 px-4">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-300">
+              <tbody className="divide-y divide-slate-100 text-slate-600">
                 {candidates
                   .filter((c) =>
                     `${c.firstName} ${c.lastName} ${c.email}`
@@ -364,12 +366,12 @@ export const RoundProgressionManagement: React.FC = () => {
                       .includes(searchQuery.toLowerCase())
                   )
                   .map((cand) => (
-                    <tr key={cand.id} className="hover:bg-slate-800/40">
-                      <td className="py-3 px-4 font-medium text-white">
+                    <tr key={cand.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4 font-bold text-slate-900">
                         {cand.firstName} {cand.lastName}
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-400">{cand.email}</td>
-                      <td className="py-3 px-4 text-slate-400">
+                      <td className="py-3 px-4 font-mono text-slate-500">{cand.email}</td>
+                      <td className="py-3 px-4 text-slate-500">
                         {cand.experienceYears ? `${cand.experienceYears} yrs` : 'Not specified'}
                       </td>
                       <td className="py-3 px-4">
@@ -377,7 +379,7 @@ export const RoundProgressionManagement: React.FC = () => {
                           size="sm"
                           variant="outline"
                           onClick={() => handleViewCandidateHistory(cand.id)}
-                          className="border-slate-700 text-cyan-400 hover:text-cyan-300 text-xs px-2.5 py-1"
+                          className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 text-xs px-3 py-1 rounded-full shadow-xs"
                         >
                           <History className="w-3.5 h-3.5 mr-1" /> View History & Rounds
                         </Button>
@@ -392,24 +394,24 @@ export const RoundProgressionManagement: React.FC = () => {
 
       {/* Recruiter Manual Override Modal */}
       {overrideModalOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <Card className="bg-slate-900 border-slate-700 w-full max-w-lg p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-cyan-400" /> Recruiter Manual Override
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <Card className="bg-white border border-slate-200/90 w-full max-w-lg p-6 shadow-2xl rounded-3xl text-slate-800">
+            <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-emerald-700" /> Recruiter Manual Override
             </h3>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-500 mb-4">
               All overrides are cryptographically timestamped and logged in the immutable audit table.
             </p>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Override Decision *
                 </label>
                 <select
                   value={overrideDecision}
                   onChange={(e: any) => setOverrideDecision(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-600"
                 >
                   <option value="OVERRIDE_PASS">OVERRIDE_PASS (Grant pass & unlock next round)</option>
                   <option value="OVERRIDE_FAIL">OVERRIDE_FAIL (Disqualify / reject round)</option>
@@ -418,7 +420,7 @@ export const RoundProgressionManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Adjusted Score (Optional)
                 </label>
                 <input
@@ -428,12 +430,12 @@ export const RoundProgressionManagement: React.FC = () => {
                   placeholder="e.g. 75"
                   value={adjustedScore}
                   onChange={(e) => setAdjustedScore(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Justification Reason * (Mandatory for Audit Trail)
                 </label>
                 <textarea
@@ -441,16 +443,16 @@ export const RoundProgressionManagement: React.FC = () => {
                   placeholder="State the explicit business justification for overriding the AI / threshold decision..."
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-500 placeholder-slate-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-600 placeholder-slate-400"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setOverrideModalOpen(false)}
-                  className="border-slate-700 text-slate-300"
+                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 rounded-full"
                 >
                   Cancel
                 </Button>
@@ -458,7 +460,7 @@ export const RoundProgressionManagement: React.FC = () => {
                   size="sm"
                   disabled={submittingOverride || !overrideReason.trim()}
                   onClick={handleSubmitOverride}
-                  className="bg-cyan-500 hover:bg-cyan-400 text-black font-semibold"
+                  className="bg-[#0F392B] hover:bg-[#184E3D] text-white font-semibold rounded-full shadow-xs px-4"
                 >
                   {submittingOverride ? 'Saving...' : 'Apply & Log Override'}
                 </Button>
@@ -470,21 +472,21 @@ export const RoundProgressionManagement: React.FC = () => {
 
       {/* Candidate History Drawer */}
       {historyDrawerOpen && candidateHistory && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex justify-end">
-          <div className="bg-slate-900 border-l border-slate-800 w-full max-w-2xl h-full overflow-y-auto p-6 shadow-2xl space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex justify-end">
+          <div className="bg-white border-l border-slate-200/90 w-full max-w-2xl h-full overflow-y-auto p-6 shadow-2xl space-y-6 text-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <History className="w-5 h-5 text-cyan-400" /> Candidate Assessment History
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <History className="w-5 h-5 text-emerald-700" /> Candidate Assessment History
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   {candidateHistory.candidate.firstName} {candidateHistory.candidate.lastName} (
                   {candidateHistory.candidate.email})
                 </p>
               </div>
               <button
                 onClick={() => setHistoryDrawerOpen(false)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-slate-400 hover:text-slate-700 p-1 text-lg font-bold"
               >
                 ✕
               </button>
@@ -495,8 +497,8 @@ export const RoundProgressionManagement: React.FC = () => {
               <div className="p-8 text-center text-slate-400">Loading candidate history...</div>
             ) : (
               <div>
-              <h4 className="text-sm font-semibold text-slate-200 mb-3 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-blue-400" /> Assessment Attempts (
+              <h4 className="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-emerald-700" /> Assessment Attempts (
                 {candidateHistory.attempts?.length || 0})
               </h4>
 
@@ -507,24 +509,24 @@ export const RoundProgressionManagement: React.FC = () => {
                   {(candidateHistory.attempts || []).map((att: any) => (
                     <div
                       key={att.id}
-                      className="bg-slate-800/70 border border-slate-700 rounded-lg p-4 space-y-3"
+                      className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3 shadow-xs"
                     >
                       <div className="flex items-center justify-between">
                         <div>
-                          <span className="text-sm font-semibold text-white">
+                          <span className="text-sm font-bold text-slate-900">
                             {att.assessment?.title}
                           </span>
-                          <span className="text-xs text-slate-400 ml-2">
+                          <span className="text-xs text-slate-500 ml-2">
                             (Attempt #{att.attemptNumber} • Config v{att.configVersion || 1})
                           </span>
                         </div>
                         <Badge
                           className={`text-xs ${
                             att.passingStatus === true
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                               : att.passingStatus === false
-                              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                              : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-200'
                           }`}
                         >
                           {att.status}
@@ -532,38 +534,38 @@ export const RoundProgressionManagement: React.FC = () => {
                       </div>
 
                       {/* Round Statuses */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-750">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/80">
                         {att.roundStatuses?.map((rs: any) => (
                           <div
                             key={rs.id}
-                            className="bg-slate-900/60 p-2.5 rounded border border-slate-800 text-xs space-y-1"
+                            className="bg-white p-3 rounded-xl border border-slate-200/70 text-xs space-y-1 shadow-xs"
                           >
-                            <div className="flex items-center justify-between font-medium text-slate-300">
+                            <div className="flex items-center justify-between font-semibold text-slate-800">
                               <span>{formatRoundTitle(rs.roundOrder, rs.round?.title)}</span>
                               <span
                                 className={
                                   rs.status === 'PASSED'
-                                    ? 'text-emerald-400'
+                                    ? 'text-emerald-700 font-bold'
                                     : rs.status === 'FAILED'
-                                    ? 'text-red-400'
+                                    ? 'text-rose-600 font-bold'
                                     : rs.status === 'UNDER_REVIEW'
-                                    ? 'text-purple-400'
-                                    : 'text-slate-400'
+                                    ? 'text-purple-700 font-bold'
+                                    : 'text-slate-500'
                                 }
                               >
                                 {rs.status}
                               </span>
                             </div>
-                            <div className="text-slate-400 flex items-center justify-between">
+                            <div className="text-slate-500 flex items-center justify-between">
                               <span>Score: {rs.score ?? 'N/A'}/{rs.passingScore}</span>
                               {rs.isOverridden && (
-                                <span className="text-cyan-400 font-mono text-[10px]">
+                                <span className="text-amber-700 font-mono text-[10px] bg-amber-50 px-1 rounded">
                                   [Overridden]
                                 </span>
                               )}
                             </div>
                             {rs.isOverridden && rs.overrideReason && (
-                              <p className="text-[10px] text-cyan-300 italic bg-cyan-950/40 p-1 rounded">
+                              <p className="text-[10px] text-amber-800 italic bg-amber-50/70 p-1 rounded">
                                 Reason: {rs.overrideReason}
                               </p>
                             )}
@@ -573,7 +575,7 @@ export const RoundProgressionManagement: React.FC = () => {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleOpenOverride(att.id, rs.roundId)}
-                                className="w-full mt-1 border-cyan-800 text-cyan-400 hover:bg-cyan-950/50 text-[10px] py-0.5"
+                                className="w-full mt-1 border-emerald-800 text-[#0F392B] hover:bg-emerald-50 text-[10px] py-0.5 rounded-full"
                               >
                                 Override Decision
                               </Button>
@@ -583,9 +585,9 @@ export const RoundProgressionManagement: React.FC = () => {
                       </div>
 
                       {/* Proctoring & Intelligence Profile Action Bar */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-700/60">
-                        <span className="text-[11px] text-slate-400">
-                          Flags: <span className="font-bold text-amber-400">{att.proctoringFlagsCount || 0}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80">
+                        <span className="text-[11px] text-slate-500">
+                          Flags: <span className="font-bold text-amber-700">{att.proctoringFlagsCount || 0}</span>
                         </span>
                         <div className="flex items-center gap-2">
                           <Button
@@ -596,17 +598,17 @@ export const RoundProgressionManagement: React.FC = () => {
                               setSelectedAttemptTitle(att.assessment?.title);
                               setProctoringModalOpen(true);
                             }}
-                            className="border-slate-700 text-slate-300 hover:text-white text-xs px-2 py-1"
+                            className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 text-xs px-2.5 py-1 rounded-full shadow-xs"
                           >
-                            <ShieldAlert className="w-3.5 h-3.5 mr-1 text-amber-400" />
+                            <ShieldAlert className="w-3.5 h-3.5 mr-1 text-amber-600" />
                             Proctoring
                           </Button>
                           <Button
                             size="sm"
                             onClick={() => window.open(`/admin/candidates/${att.id}/intelligence`, '_blank')}
-                            className="bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs px-2.5 py-1"
+                            className="bg-[#0F392B] hover:bg-[#184E3D] text-white text-xs px-3 py-1 rounded-full shadow-xs"
                           >
-                            <BrainCircuit className="w-3.5 h-3.5 mr-1 text-cyan-400" />
+                            <BrainCircuit className="w-3.5 h-3.5 mr-1" />
                             Intelligence Profile
                           </Button>
                         </div>

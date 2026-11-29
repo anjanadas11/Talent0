@@ -7,8 +7,8 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Card: React.FC<CardProps> = ({ children, hover = false, className = '', ...props }) => {
   return (
     <div
-      className={`bg-slate-900/70 border border-slate-800/80 rounded-xl p-5 backdrop-blur-sm ${
-        hover ? 'hover:border-slate-700 hover:bg-slate-900/90 transition-all duration-200' : ''
+      className={`bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-xs text-slate-800 ${
+        hover ? 'hover:border-slate-300 hover:shadow-sm transition-all duration-200' : ''
       } ${className}`}
       {...props}
     >

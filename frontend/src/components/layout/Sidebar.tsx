@@ -10,10 +10,16 @@ import {
   HelpCircle,
   LogOut,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  onClose?: () => void;
+  isMobile?: boolean;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ onClose, isMobile = false }) => {
   const { logout } = useAuthStore();
 
   const menuItems = [
@@ -30,19 +36,31 @@ export const Sidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200/80 flex flex-col shrink-0 h-screen sticky top-0 select-none z-20">
+    <aside className="w-64 bg-white border-r border-slate-200/80 flex flex-col shrink-0 h-full select-none">
       {/* Brand Header */}
-      <div className="h-20 px-6 flex items-center gap-3">
-        <img
-          src="/talento-logo.jpg"
-          alt="Talento Logo"
-          className="h-10 w-10 rounded-xl object-contain shadow-xs border border-slate-100/80 bg-white p-0.5"
-        />
-        <span className="font-extrabold text-xl tracking-tight text-slate-900 font-sans">Talento</span>
+      <div className="h-16 sm:h-20 px-5 sm:px-6 flex items-center justify-between gap-3 border-b border-slate-100 sm:border-transparent">
+        <div className="flex items-center gap-3">
+          <img
+            src="/talento-logo.jpg"
+            alt="Talento Logo"
+            className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-contain shadow-xs border border-slate-100/80 bg-white p-0.5"
+          />
+          <span className="font-extrabold text-xl tracking-tight text-slate-900 font-sans">Talento</span>
+        </div>
+        {isMobile && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            aria-label="Close menu"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
       </div>
 
       {/* Navigation Sections */}
-      <div className="flex-1 px-4 py-2 space-y-6 overflow-y-auto">
+      <div className="flex-1 px-4 py-4 space-y-6 overflow-y-auto">
         {/* MENU */}
         <div>
           <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
@@ -54,6 +72,7 @@ export const Sidebar: React.FC = () => {
                 key={item.name}
                 to={item.href}
                 end={item.exact}
+                onClick={() => onClose?.()}
                 className={({ isActive }) =>
                   `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
                     isActive
@@ -86,6 +105,7 @@ export const Sidebar: React.FC = () => {
               <NavLink
                 key={item.name}
                 to={item.href}
+                onClick={() => onClose?.()}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
                     isActive
@@ -100,7 +120,10 @@ export const Sidebar: React.FC = () => {
             ))}
 
             <button
-              onClick={logout}
+              onClick={() => {
+                onClose?.();
+                logout();
+              }}
               className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50/50 transition-colors"
             >
               <LogOut className="h-4 w-4 shrink-0" />

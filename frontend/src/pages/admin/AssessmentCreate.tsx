@@ -465,32 +465,39 @@ export const AssessmentCreate: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 pb-16">
+    <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 pb-16 font-sans">
       {/* Top Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
-          <Link to="/admin/assessments" className="text-xs text-blue-400 hover:underline flex items-center gap-1">
+          <Link
+            to="/admin/assessments"
+            className="text-xs text-emerald-800 hover:text-[#0F392B] font-semibold hover:underline inline-flex items-center gap-1"
+          >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Assessments
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            Create Recruitment Assessment
-            <Badge variant="blue">Standard 6-Round Framework</Badge>
-          </h1>
-          <p className="text-sm text-slate-400">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+              Create Recruitment Assessment
+            </h1>
+            <span className="bg-[#0F392B] text-emerald-300 text-xs font-bold px-3 py-1 rounded-full border border-emerald-800/40">
+              Standard 6-Round Framework
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500">
             Define role requirements and configure the standardized Talento six-round recruitment lifecycle.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2.5">
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5 shadow-xs">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* 5-Step Wizard Progress Bar */}
-      <div className="grid grid-cols-5 gap-2">
+      {/* 5-Step Wizard Progress Bar (Horizontally scrollable on mobile, grid on desktop) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 sm:grid sm:grid-cols-5 sm:overflow-visible">
         {stepsList.map((step) => {
           const isActive = currentStep === step.number;
           const isDone = currentStep > step.number;
@@ -499,29 +506,33 @@ export const AssessmentCreate: React.FC = () => {
               key={step.number}
               type="button"
               onClick={() => setCurrentStep(step.number)}
-              className={`p-3 rounded-xl border text-left transition-all ${
+              className={`p-2.5 sm:p-3 rounded-2xl border text-left transition-all min-w-[140px] sm:min-w-0 shrink-0 sm:shrink cursor-pointer shadow-xs ${
                 isActive
-                  ? 'bg-blue-600/15 border-blue-500 text-white shadow-lg shadow-blue-500/10'
+                  ? 'bg-[#0F392B] border-[#0F392B] text-white shadow-sm'
                   : isDone
-                  ? 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
-                  : 'bg-slate-950/60 border-slate-900 text-slate-500 hover:border-slate-800'
+                  ? 'bg-emerald-50/70 border-emerald-200/80 text-[#0F392B] hover:bg-emerald-100/60'
+                  : 'bg-white border-slate-200/80 text-slate-500 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
               <div className="flex items-center gap-2">
                 <span
                   className={`h-5 w-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
                     isActive
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-white/20 text-white'
                       : isDone
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-emerald-200/80 text-[#0F392B]'
+                      : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : step.number}
                 </span>
-                <span className="text-xs font-bold truncate">{step.title}</span>
+                <span className={`text-xs font-bold truncate ${isActive ? 'text-white' : isDone ? 'text-[#0F392B]' : 'text-slate-800'}`}>
+                  {step.title}
+                </span>
               </div>
-              <div className="text-[10px] text-slate-400 mt-1 truncate pl-7">{step.desc}</div>
+              <div className={`text-[10px] mt-1 truncate pl-7 ${isActive ? 'text-emerald-200' : isDone ? 'text-emerald-700/80' : 'text-slate-400'}`}>
+                {step.desc}
+              </div>
             </button>
           );
         })}
@@ -530,9 +541,9 @@ export const AssessmentCreate: React.FC = () => {
       {/* STEP 1: JOB INFORMATION */}
       {currentStep === 1 && (
         <Card className="space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Briefcase className="h-4 w-4 text-blue-400" />
                 Step 1: Job Information
               </h2>

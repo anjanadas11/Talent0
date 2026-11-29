@@ -257,15 +257,15 @@ export const QuestionBank: React.FC = () => {
           {error}
         </div>
       )}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 font-sans">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <div className="p-2.5 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400">
+            <div className="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-[#0F392B]">
               <HelpCircle className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white tracking-tight">Question Intelligence Bank</h1>
-              <p className="text-xs text-slate-400">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Question Intelligence Bank</h1>
+              <p className="text-xs sm:text-sm text-slate-500 font-medium">
                 AI question generation, semantic anti-repetition fingerprints, and rubric verification
               </p>
             </div>
@@ -275,7 +275,7 @@ export const QuestionBank: React.FC = () => {
         <div className="flex items-center gap-3">
           <Button
             onClick={() => setShowGenModal(true)}
-            className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-500/20"
+            className="flex items-center gap-2 bg-[#0F392B] hover:bg-[#184E3D] text-white shadow-xs rounded-full px-5 py-2.5"
           >
             <Sparkles className="h-4 w-4" />
             <span>Generate AI Questions</span>
@@ -284,52 +284,52 @@ export const QuestionBank: React.FC = () => {
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 bg-slate-900/60 border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 font-sans">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Total In Bank</span>
-            <BookOpen className="h-4 w-4 text-blue-400" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Total In Bank</span>
+            <BookOpen className="h-4 w-4 text-emerald-700" />
           </div>
-          <p className="text-2xl font-bold text-white mt-2">{(questions || []).length}</p>
-          <span className="text-[11px] text-slate-400">Across all assessment rounds</span>
+          <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">{(questions || []).length}</p>
+          <span className="text-xs text-slate-500">Across all assessment rounds</span>
         </Card>
 
-        <Card className="p-4 bg-slate-900/60 border-slate-800">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Approved Active</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Approved Active</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <p className="text-2xl font-bold text-emerald-400 mt-2">
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#0F392B] mt-2">
             {(questions || []).filter((q) => q.status === 'APPROVED').length}
           </p>
-          <span className="text-[11px] text-slate-400">Ready for interview rotation</span>
+          <span className="text-xs text-slate-500">Ready for interview rotation</span>
         </Card>
 
-        <Card className="p-4 bg-slate-900/60 border-slate-800">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Variant Families</span>
-            <Layers className="h-4 w-4 text-purple-400" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Variant Families</span>
+            <Layers className="h-4 w-4 text-purple-600" />
           </div>
-          <p className="text-2xl font-bold text-purple-400 mt-2">
+          <p className="text-2xl sm:text-3xl font-extrabold text-purple-700 mt-2">
             {new Set((questions || []).map((q) => q.variantGroupId).filter(Boolean)).size}
           </p>
-          <span className="text-[11px] text-slate-400">Anti-repetition clusters</span>
+          <span className="text-xs text-slate-500">Anti-repetition clusters</span>
         </Card>
 
-        <Card className="p-4 bg-slate-900/60 border-slate-800">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Multi-Modal Drawing</span>
-            <PenTool className="h-4 w-4 text-amber-400" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Multi-Modal Drawing</span>
+            <PenTool className="h-4 w-4 text-amber-600" />
           </div>
-          <p className="text-2xl font-bold text-amber-400 mt-2">
+          <p className="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-2">
             {(questions || []).filter((q) => q.allowedModes?.includes('DRAWING')).length}
           </p>
-          <span className="text-[11px] text-slate-400">Whiteboard architecture questions</span>
+          <span className="text-xs text-slate-500">Whiteboard architecture questions</span>
         </Card>
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="p-4 bg-slate-900/60 border-slate-800 space-y-3">
+      <Card className="p-4 sm:p-5 space-y-3 font-sans">
         <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
           <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -338,7 +338,7 @@ export const QuestionBank: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by question text, skill (e.g. React, Raft, Go), or topic..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200/90 rounded-full text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600"
             />
           </form>
 
@@ -347,7 +347,7 @@ export const QuestionBank: React.FC = () => {
             <select
               value={selectedAssessmentId}
               onChange={(e) => setSelectedAssessmentId(e.target.value)}
-              className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300 focus:outline-none focus:border-blue-500"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-full text-xs text-slate-700 focus:outline-none focus:border-emerald-600"
             >
               <option value="">All Assessments</option>
               {assessments.map((a) => (
@@ -361,7 +361,7 @@ export const QuestionBank: React.FC = () => {
             <select
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
-              className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300 focus:outline-none focus:border-blue-500"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-full text-xs text-slate-700 focus:outline-none focus:border-emerald-600"
             >
               <option value="ALL">All Difficulties</option>
               <option value="Beginner">Beginner</option>
@@ -373,7 +373,7 @@ export const QuestionBank: React.FC = () => {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300 focus:outline-none focus:border-blue-500"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-full text-xs text-slate-700 focus:outline-none focus:border-emerald-600"
             >
               <option value="ALL">All Statuses</option>
               <option value="APPROVED">Approved</option>
@@ -382,7 +382,7 @@ export const QuestionBank: React.FC = () => {
               <option value="ARCHIVED">Archived</option>
             </select>
 
-            <Button variant="secondary" onClick={loadData} className="px-3 py-2 text-xs">
+            <Button variant="secondary" onClick={loadData} className="px-3 py-1.5 text-xs rounded-full">
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -391,38 +391,38 @@ export const QuestionBank: React.FC = () => {
 
       {/* Question Cards List */}
       {loading ? (
-        <div className="py-20 text-center text-slate-400">
-          <div className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-blue-500 border-t-transparent mb-3" />
+        <div className="py-20 text-center text-slate-400 font-sans">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-emerald-700 border-t-transparent mb-3" />
           <p className="text-sm">Loading Question Intelligence Bank from PostgreSQL...</p>
         </div>
       ) : (questions || []).length === 0 ? (
-        <Card className="p-12 text-center bg-slate-900/40 border-slate-800">
+        <Card className="p-12 text-center font-sans">
           <BookOpen className="h-10 w-10 text-slate-400 mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-slate-200">No questions match criteria</h3>
-          <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+          <h3 className="text-base font-semibold text-slate-700">No questions match criteria</h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
             Use the "Generate AI Questions" tool to populate your interview bank with structured questions and rubrics.
           </p>
           <Button
             onClick={() => setShowGenModal(true)}
-            className="mt-4 bg-blue-600 hover:bg-blue-500 text-xs"
+            className="mt-4 bg-[#0F392B] hover:bg-[#184E3D] text-white text-xs rounded-full px-4"
           >
             Generate Questions Now
           </Button>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 font-sans">
           {(questions || []).map((q) => {
             const isRubricExpanded = expandedRubrics[q.id];
 
             return (
               <Card
                 key={q.id}
-                className="p-5 bg-slate-900/70 border-slate-800 hover:border-slate-700/80 transition-all space-y-4"
+                className="p-4 sm:p-5 hover:border-slate-300 transition-all space-y-3.5"
               >
                 {/* Header row */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-[#0F392B] border border-emerald-200/80">
                       {q.round?.title || q.round?.roundType || 'Round Question'}
                     </span>
 
@@ -434,7 +434,7 @@ export const QuestionBank: React.FC = () => {
                       {q.difficulty}
                     </span>
 
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono border border-slate-200/70">
                       {q.questionType}
                     </span>
 
@@ -460,26 +460,26 @@ export const QuestionBank: React.FC = () => {
 
                 {/* Question Text */}
                 <div>
-                  <p className="text-sm md:text-base font-medium text-slate-100 leading-relaxed">
+                  <p className="text-sm md:text-base font-bold text-slate-900 leading-snug">
                     {q.questionText}
                   </p>
                 </div>
 
                 {/* Metadata & Allowed Modes */}
-                <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-2 border-t border-slate-800/80">
+                <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-2 border-t border-slate-100">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-slate-400">Skill Target:</span>
-                    <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-medium">
+                    <span className="text-slate-400 font-semibold">Skill Target:</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[#0F392B] border border-emerald-200/80 font-bold">
                       {q.skill}
                     </span>
                     {q.subtopic && (
                       <span className="text-slate-400">
-                        / <span className="text-slate-300">{q.subtopic}</span>
+                        / <span className="text-slate-600 font-medium">{q.subtopic}</span>
                       </span>
                     )}
 
                     {q.variantGroupId && (
-                      <span className="flex items-center gap-1 text-[11px] text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded">
+                      <span className="flex items-center gap-1 text-[11px] text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full font-medium">
                         <Layers className="h-3 w-3" />
                         <span>Variant Family</span>
                       </span>
@@ -488,12 +488,12 @@ export const QuestionBank: React.FC = () => {
 
                   {/* Allowed answer modes */}
                   <div className="flex items-center gap-1.5">
-                    <span className="text-slate-400 mr-1">Modes:</span>
+                    <span className="text-slate-400 mr-1 font-semibold">Modes:</span>
                     {(q.allowedModes || ['TEXT', 'VOICE']).map((mode) => (
                       <div
                         key={mode}
                         title={`Allowed Mode: ${mode}`}
-                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] text-slate-300"
+                        className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/70 text-[10px] text-slate-700 font-medium"
                       >
                         {getModeIcon(mode)}
                         <span>{mode}</span>
@@ -504,15 +504,15 @@ export const QuestionBank: React.FC = () => {
 
                 {/* Expected Concepts */}
                 {q.expectedConcepts && q.expectedConcepts.length > 0 && (
-                  <div className="bg-slate-950/60 p-3 rounded-lg border border-slate-800/60">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200/70">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                       Expected Key Concepts
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {q.expectedConcepts.map((concept, idx) => (
                         <span
                           key={idx}
-                          className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60"
+                          className="text-xs px-2.5 py-0.5 rounded-full bg-white text-slate-800 border border-slate-200/80 font-medium shadow-2xs"
                         >
                           ✓ {concept}
                         </span>
@@ -526,29 +526,29 @@ export const QuestionBank: React.FC = () => {
                   <div>
                     <button
                       onClick={() => toggleRubric(q.id)}
-                      className="flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                      className="flex items-center gap-1.5 text-xs text-emerald-800 hover:text-[#0F392B] font-semibold transition-colors cursor-pointer"
                     >
                       {isRubricExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                       <span>{isRubricExpanded ? 'Hide Grading Rubric' : 'View Grading Rubric (Excellent / Inadequate)'}</span>
                     </button>
 
                     {isRubricExpanded && (
-                      <div className="mt-2.5 grid grid-cols-1 md:grid-cols-3 gap-2.5 p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-                        <div className="p-2.5 rounded bg-emerald-950/20 border border-emerald-900/40">
-                          <p className="font-semibold text-emerald-400 mb-1">Excellent Criteria</p>
-                          <p className="text-slate-300 text-[11px] leading-relaxed">
+                      <div className="mt-2.5 grid grid-cols-1 md:grid-cols-3 gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs">
+                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200/80">
+                          <p className="font-bold text-emerald-800 mb-1">Excellent Criteria</p>
+                          <p className="text-slate-600 text-[11px] leading-relaxed">
                             {q.evaluationRubric.excellent || 'Clear articulation of edge cases and architecture.'}
                           </p>
                         </div>
-                        <div className="p-2.5 rounded bg-blue-950/20 border border-blue-900/40">
-                          <p className="font-semibold text-blue-400 mb-1">Good Criteria</p>
-                          <p className="text-slate-300 text-[11px] leading-relaxed">
+                        <div className="p-3 rounded-xl bg-blue-50 border border-blue-200/80">
+                          <p className="font-bold text-blue-800 mb-1">Good Criteria</p>
+                          <p className="text-slate-600 text-[11px] leading-relaxed">
                             {q.evaluationRubric.good || 'Addresses standard components and reasonable approaches.'}
                           </p>
                         </div>
-                        <div className="p-2.5 rounded bg-rose-950/20 border border-rose-900/40">
-                          <p className="font-semibold text-rose-400 mb-1">Inadequate Criteria</p>
-                          <p className="text-slate-300 text-[11px] leading-relaxed">
+                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200/80">
+                          <p className="font-bold text-rose-800 mb-1">Inadequate Criteria</p>
+                          <p className="text-slate-600 text-[11px] leading-relaxed">
                             {q.evaluationRubric.inadequate || 'Vague answers missing core architectural concepts.'}
                           </p>
                         </div>
@@ -558,13 +558,13 @@ export const QuestionBank: React.FC = () => {
                 )}
 
                 {/* Actions row */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
                       size="sm"
                       onClick={() => handleCheckDuplicates(q.questionText)}
-                      className="text-xs flex items-center gap-1 text-slate-300 hover:text-white"
+                      className="text-xs flex items-center gap-1 text-slate-700 bg-white border-slate-200 hover:bg-slate-50 rounded-full"
                     >
                       <Copy className="h-3 w-3" />
                       <span>Check Duplicates</span>
@@ -574,7 +574,7 @@ export const QuestionBank: React.FC = () => {
                       variant="secondary"
                       size="sm"
                       onClick={() => handleGenerateVariants(q.id)}
-                      className="text-xs flex items-center gap-1 text-purple-300 hover:text-purple-200 border-purple-500/20 bg-purple-500/10"
+                      className="text-xs flex items-center gap-1 text-purple-700 hover:text-purple-800 border-purple-200 bg-purple-50 rounded-full"
                     >
                       <Layers className="h-3 w-3" />
                       <span>Generate 2 Variants</span>
@@ -586,7 +586,7 @@ export const QuestionBank: React.FC = () => {
                       <Button
                         size="sm"
                         onClick={() => handleApprove(q.id)}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs flex items-center gap-1"
+                        className="bg-[#0F392B] hover:bg-[#184E3D] text-white text-xs flex items-center gap-1 rounded-full shadow-xs px-3"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Approve</span>
@@ -598,7 +598,7 @@ export const QuestionBank: React.FC = () => {
                         size="sm"
                         variant="secondary"
                         onClick={() => handleReject(q.id)}
-                        className="text-rose-400 hover:bg-rose-500/10 border-rose-500/30 text-xs flex items-center gap-1"
+                        className="text-rose-600 hover:bg-rose-50 border-rose-200 text-xs flex items-center gap-1 rounded-full"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         <span>Reject</span>
@@ -614,35 +614,35 @@ export const QuestionBank: React.FC = () => {
 
       {/* Generate Questions Modal */}
       {showGenModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2 text-white font-semibold">
-                <Sparkles className="h-5 w-5 text-blue-400" />
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-white border border-slate-200/90 rounded-3xl p-6 shadow-2xl space-y-4 text-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-slate-900 font-bold">
+                <Sparkles className="h-5 w-5 text-emerald-700" />
                 <h3>Generate AI Questions</h3>
               </div>
               <button
                 onClick={() => setShowGenModal(false)}
-                className="text-slate-400 hover:text-white text-sm"
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
               >
                 ✕
               </button>
             </div>
 
             {genSuccessMsg && (
-              <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#0F392B] text-xs font-semibold">
                 {genSuccessMsg}
               </div>
             )}
 
-            <form onSubmit={handleGenerateQuestionsSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleGenerateQuestionsSubmit} className="space-y-4 text-xs font-sans">
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Target Assessment *</label>
+                <label className="block text-slate-700 font-semibold mb-1">Target Assessment *</label>
                 <select
                   required
                   value={genAssessmentId}
                   onChange={(e) => setGenAssessmentId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600"
                 >
                   <option value="">Select an assessment...</option>
                   {assessments.map((a) => (
@@ -654,47 +654,47 @@ export const QuestionBank: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Job Role *</label>
+                <label className="block text-slate-700 font-semibold mb-1">Job Role *</label>
                 <input
                   type="text"
                   required
                   value={genRole}
                   onChange={(e) => setGenRole(e.target.value)}
                   placeholder="e.g. Senior Backend Architect"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Core Topic *</label>
+                <label className="block text-slate-700 font-semibold mb-1">Core Topic *</label>
                 <input
                   type="text"
                   required
                   value={genTopic}
                   onChange={(e) => setGenTopic(e.target.value)}
                   placeholder="e.g. Distributed Consensus & Raft Clustering"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Skills (comma separated)</label>
+                <label className="block text-slate-700 font-semibold mb-1">Skills (comma separated)</label>
                 <input
                   type="text"
                   value={genSkills}
                   onChange={(e) => setGenSkills(e.target.value)}
                   placeholder="e.g. Go, Raft, Distributed Systems, Kafka"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Difficulty</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Difficulty</label>
                   <select
                     value={genDifficulty}
                     onChange={(e) => setGenDifficulty(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600"
                   >
                     <option value="Beginner">Beginner</option>
                     <option value="Intermediate">Intermediate</option>
@@ -704,30 +704,31 @@ export const QuestionBank: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Number of Questions</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Number of Questions</label>
                   <input
                     type="number"
                     min={1}
                     max={10}
                     value={genCount}
                     onChange={(e) => setGenCount(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <Button
                   type="button"
                   variant="secondary"
                   onClick={() => setShowGenModal(false)}
+                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-full"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   disabled={generating}
-                  className="bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-2"
+                  className="bg-[#0F392B] hover:bg-[#184E3D] text-white flex items-center gap-2 rounded-full px-5 shadow-xs"
                 >
                   {generating ? (
                     <>
@@ -749,43 +750,43 @@ export const QuestionBank: React.FC = () => {
 
       {/* Duplicate Check Modal */}
       {duplicateCheckModal.open && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2 text-white font-semibold">
-                <Copy className="h-5 w-5 text-blue-400" />
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-white border border-slate-200/90 rounded-3xl p-6 shadow-2xl space-y-4 text-slate-800 font-sans">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-slate-900 font-bold">
+                <Copy className="h-5 w-5 text-emerald-700" />
                 <h3>Semantic Duplicate Analysis</h3>
               </div>
               <button
                 onClick={() => setDuplicateCheckModal((prev) => ({ ...prev, open: false }))}
-                className="text-slate-400 hover:text-white text-sm"
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs">
-              <p className="text-slate-400 mb-1 font-semibold">Query Question:</p>
-              <p className="text-slate-200 italic">{duplicateCheckModal.questionText}</p>
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 text-xs">
+              <p className="text-slate-500 mb-1 font-semibold">Query Question:</p>
+              <p className="text-slate-800 italic">{duplicateCheckModal.questionText}</p>
             </div>
 
             {duplicateCheckModal.loading ? (
-              <div className="py-8 text-center text-slate-400 text-xs">
-                <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent mb-2" />
+              <div className="py-8 text-center text-slate-500 text-xs">
+                <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-emerald-700 border-t-transparent mb-2" />
                 <p>Computing cosine similarity vectors across question bank...</p>
               </div>
             ) : duplicateCheckModal.matches.length === 0 ? (
-              <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-center">
-                <CheckCircle2 className="h-6 w-6 text-emerald-400 mx-auto mb-1" />
-                <p className="text-xs font-semibold text-emerald-300">No Semantic Duplicates Found</p>
-                <p className="text-[11px] text-slate-400 mt-1">
+              <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                <CheckCircle2 className="h-6 w-6 text-emerald-600 mx-auto mb-1" />
+                <p className="text-xs font-bold text-emerald-900">No Semantic Duplicates Found</p>
+                <p className="text-[11px] text-slate-600 mt-1">
                   This question has &lt;0.82 similarity with all existing questions in the bank.
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
-                  <AlertTriangle className="h-4 w-4" />
+                <p className="text-xs font-bold text-amber-700 flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
                   <span>Found {duplicateCheckModal.matches.length} Near-Duplicate Matches:</span>
                 </p>
 
@@ -793,26 +794,30 @@ export const QuestionBank: React.FC = () => {
                   {duplicateCheckModal.matches.map((m, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-lg bg-slate-950 border border-amber-500/30 text-xs space-y-1"
+                      className="p-3 rounded-2xl bg-amber-50/50 border border-amber-200/80 text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-slate-300">Match #{idx + 1}</span>
-                        <span className="font-mono font-bold text-amber-400">
+                        <span className="font-semibold text-slate-800">Match #{idx + 1}</span>
+                        <span className="font-mono font-bold text-amber-700">
                           {Math.round(m.similarity * 100)}% Similarity
                         </span>
                       </div>
-                      <p className="text-slate-400">{m.questionText}</p>
+                      <p className="text-slate-700 text-[11px] leading-relaxed">{m.questionText}</p>
+                      <p className="text-[10px] text-slate-500">
+                        Topic: {m.topic} • Skill: {m.skill}
+                      </p>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="pt-3 border-t border-slate-800 flex justify-end">
+            <div className="pt-3 border-t border-slate-100 flex justify-end">
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => setDuplicateCheckModal((prev) => ({ ...prev, open: false }))}
+                className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 rounded-full"
               >
                 Close
               </Button>

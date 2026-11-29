@@ -366,9 +366,9 @@ export const AssessmentDetail: React.FC = () => {
 
   if (isLoading && !assessment) {
     return (
-      <div className="flex flex-col items-center justify-center p-20 space-y-3">
-        <Loader2 className="h-8 w-8 text-blue-500 animate-spin" />
-        <p className="text-sm text-slate-400">Loading assessment details...</p>
+      <div className="flex flex-col items-center justify-center p-20 space-y-3 font-sans">
+        <Loader2 className="h-8 w-8 text-[#0F392B] animate-spin" />
+        <p className="text-sm text-slate-500">Loading assessment details...</p>
       </div>
     );
   }
@@ -377,12 +377,12 @@ export const AssessmentDetail: React.FC = () => {
   if (!assessment) {
     const fallback = getFallbackAssessment(id || 'asmt-1');
     return (
-      <div className="max-w-6xl mx-auto space-y-8 pb-16">
+      <div className="max-w-6xl mx-auto space-y-8 pb-16 font-sans">
         <div className="flex items-center justify-between">
-          <Link to="/admin/assessments" className="text-xs text-blue-400 hover:underline flex items-center gap-1">
+          <Link to="/admin/assessments" className="text-xs text-emerald-800 hover:text-[#0F392B] font-semibold hover:underline flex items-center gap-1">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Assessments
           </Link>
-          <Button size="sm" onClick={() => setAssessment(fallback)}>
+          <Button size="sm" onClick={() => setAssessment(fallback)} className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-full">
             Load Preview Assessment
           </Button>
         </div>
@@ -406,42 +406,63 @@ export const AssessmentDetail: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-16">
+    <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8 pb-16 font-sans">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Link to="/admin/assessments" className="text-xs text-blue-400 hover:underline flex items-center gap-1">
+        <div className="space-y-1.5">
+          <Link
+            to="/admin/assessments"
+            className="text-xs text-emerald-800 hover:text-[#0F392B] font-semibold hover:underline inline-flex items-center gap-1"
+          >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Assessments
           </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-white">{assessment.title}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+              {assessment.title}
+            </h1>
             {getStatusBadge(assessment.status)}
           </div>
-          <div className="text-xs text-slate-400 flex items-center gap-2">
-            <span>{assessment.role}</span>
+          <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+            <span className="font-medium text-slate-700">{assessment.role}</span>
             <span>•</span>
-            <span>{assessment.topic}</span>
+            <span className="text-slate-600">{assessment.topic}</span>
             <span>•</span>
-            <span className="text-slate-300 font-medium">Difficulty: {assessment.difficulty}</span>
+            <span className="text-[#0F392B] font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80">
+              Difficulty: {assessment.difficulty}
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {assessment.status === AssessmentStatus.DRAFT && (
-            <Button onClick={handlePublish} size="sm">
+            <Button
+              onClick={handlePublish}
+              size="sm"
+              className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-full shadow-xs"
+            >
               <CheckCircle2 className="h-4 w-4 mr-1.5" />
               Publish Assessment
             </Button>
           )}
 
           {assessment.status === AssessmentStatus.PUBLISHED && (
-            <Button onClick={() => handleStatusChange(AssessmentStatus.PAUSED)} variant="secondary" size="sm">
+            <Button
+              onClick={() => handleStatusChange(AssessmentStatus.PAUSED)}
+              variant="secondary"
+              size="sm"
+              className="rounded-full shadow-xs"
+            >
               Pause Intake
             </Button>
           )}
 
           {assessment.status === AssessmentStatus.PAUSED && (
-            <Button onClick={() => handleStatusChange(AssessmentStatus.PUBLISHED)} variant="secondary" size="sm">
+            <Button
+              onClick={() => handleStatusChange(AssessmentStatus.PUBLISHED)}
+              variant="secondary"
+              size="sm"
+              className="rounded-full shadow-xs"
+            >
               Resume Intake
             </Button>
           )}
@@ -452,7 +473,7 @@ export const AssessmentDetail: React.FC = () => {
               setIsInviteOpen(true);
             }}
             size="sm"
-            className="bg-indigo-600 hover:bg-indigo-500"
+            className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-full shadow-xs"
           >
             <Send className="h-3.5 w-3.5 mr-1.5" />
             Invite Candidate
@@ -461,85 +482,107 @@ export const AssessmentDetail: React.FC = () => {
       </div>
 
       {/* Overview Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4">
-          <span className="text-[10px] uppercase font-bold text-slate-400">Total Duration</span>
-          <div className="text-2xl font-extrabold text-white mt-1">{assessment.durationMinutes}m</div>
-          <span className="text-xs text-slate-400">Across {assessment.rounds?.length || 0} rounds</span>
-        </Card>
-
-        <Card className="p-4">
-          <span className="text-[10px] uppercase font-bold text-slate-400">Candidates Invited</span>
-          <div className="text-2xl font-extrabold text-white mt-1">{(invitations || []).length}</div>
-          <span className="text-xs text-slate-400">Active access tokens</span>
-        </Card>
-
-        <Card className="p-4">
-          <span className="text-[10px] uppercase font-bold text-slate-400">Target Experience</span>
-          <div className="text-2xl font-extrabold text-white mt-1">{assessment.experienceLevel}</div>
-          <span className="text-xs text-slate-400">Configured benchmark</span>
-        </Card>
-
-        <Card className="p-4">
-          <span className="text-[10px] uppercase font-bold text-slate-400">Created By</span>
-          <div className="text-lg font-bold text-white mt-1">
-            {assessment.createdBy?.firstName} {assessment.createdBy?.lastName}
+      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Card className="p-4 sm:p-5">
+          <span className="text-[10px] sm:text-[11px] uppercase font-bold tracking-wider text-slate-400">
+            Total Duration
+          </span>
+          <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+            {assessment.durationMinutes}m
           </div>
-          <span className="text-xs text-slate-400">{new Date(assessment.createdAt).toLocaleDateString()}</span>
+          <span className="text-xs text-slate-500">Across {assessment.rounds?.length || 0} rounds</span>
+        </Card>
+
+        <Card className="p-4 sm:p-5">
+          <span className="text-[10px] sm:text-[11px] uppercase font-bold tracking-wider text-slate-400">
+            Candidates Invited
+          </span>
+          <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+            {(invitations || []).length}
+          </div>
+          <span className="text-xs text-slate-500">Active access tokens</span>
+        </Card>
+
+        <Card className="p-4 sm:p-5">
+          <span className="text-[10px] sm:text-[11px] uppercase font-bold tracking-wider text-slate-400">
+            Target Experience
+          </span>
+          <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+            {assessment.experienceLevel}
+          </div>
+          <span className="text-xs text-slate-500">Configured benchmark</span>
+        </Card>
+
+        <Card className="p-4 sm:p-5">
+          <span className="text-[10px] sm:text-[11px] uppercase font-bold tracking-wider text-slate-400">
+            Created By
+          </span>
+          <div className="text-base sm:text-lg font-bold text-slate-900 mt-1 truncate">
+            {assessment.createdBy?.firstName || 'Talento'} {assessment.createdBy?.lastName || 'Admin'}
+          </div>
+          <span className="text-xs text-slate-500">
+            {new Date(assessment.createdAt).toLocaleDateString()}
+          </span>
         </Card>
       </div>
 
       {/* Configured Interview Rounds */}
       <Card className="space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-base font-bold text-white">Configured Interview Rounds</h2>
-            <p className="text-xs text-slate-400">Individual timers, passing thresholds, and answer modes.</p>
+            <h2 className="text-base font-bold text-slate-900">Configured Interview Rounds</h2>
+            <p className="text-xs text-slate-500">Individual timers, passing thresholds, and answer modes.</p>
           </div>
           <Badge variant="blue">{assessment.rounds?.length || 0} Rounds</Badge>
         </div>
 
-        <div className="divide-y divide-slate-800/80">
+        <div className="divide-y divide-slate-100">
           {assessment.rounds?.map((round: any) => (
-            <div key={round.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+            <div
+              key={round.id}
+              className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            >
+              <div className="space-y-1.5 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-[#0F392B] border border-emerald-200/80">
                     Round {round.roundOrder}
                   </span>
-                  <span className="font-bold text-sm text-slate-200">{round.title}</span>
+                  <span className="font-bold text-sm text-slate-900">{round.title}</span>
                   <span className="text-xs text-slate-400">({round.roundType})</span>
                 </div>
-                <p className="text-xs text-slate-400">{round.description}</p>
-                <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-300">
+                <p className="text-xs text-slate-500 leading-relaxed">{round.description}</p>
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600">
                   <span className="font-semibold text-slate-400">Answer Modes:</span>
                   {round.allowedAnswerModes?.map((m: string) => (
-                    <span key={m} className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300">
+                    <span
+                      key={m}
+                      className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-700 border border-slate-200/70"
+                    >
                       {m}
                     </span>
                   ))}
                   {round.mustPassToContinue && (
-                    <span className="text-amber-400 font-semibold">• Must pass to advance</span>
+                    <span className="text-amber-700 font-semibold">• Must pass to advance</span>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-4 text-xs font-mono text-right shrink-0">
-                <div className="text-center p-2 rounded-lg bg-slate-900 border border-slate-800">
-                  <div className="text-[10px] text-slate-400 uppercase">Timer</div>
-                  <div className="font-bold text-white mt-0.5">{round.timerMinutes}m</div>
+              <div className="grid grid-cols-2 xs:grid-cols-4 sm:flex sm:items-center gap-2 sm:gap-3 text-xs font-mono shrink-0">
+                <div className="text-center p-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-[70px]">
+                  <div className="text-[10px] text-slate-400 uppercase font-semibold">Timer</div>
+                  <div className="font-bold text-slate-900 mt-0.5">{round.timerMinutes}m</div>
                 </div>
-                <div className="text-center p-2 rounded-lg bg-slate-900 border border-slate-800">
-                  <div className="text-[10px] text-slate-400 uppercase">Questions</div>
-                  <div className="font-bold text-white mt-0.5">{round.questionCount}</div>
+                <div className="text-center p-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-[70px]">
+                  <div className="text-[10px] text-slate-400 uppercase font-semibold">Questions</div>
+                  <div className="font-bold text-slate-900 mt-0.5">{round.questionCount}</div>
                 </div>
-                <div className="text-center p-2 rounded-lg bg-slate-900 border border-slate-800">
-                  <div className="text-[10px] text-slate-400 uppercase">Pass %</div>
-                  <div className="font-bold text-emerald-400 mt-0.5">{round.passingScore}%</div>
+                <div className="text-center p-2 rounded-xl bg-emerald-50/60 border border-emerald-200/80 min-w-[70px]">
+                  <div className="text-[10px] text-emerald-700 uppercase font-semibold">Pass %</div>
+                  <div className="font-bold text-[#0F392B] mt-0.5">{round.passingScore}%</div>
                 </div>
-                <div className="text-center p-2 rounded-lg bg-slate-900 border border-slate-800">
-                  <div className="text-[10px] text-slate-400 uppercase">Weight</div>
-                  <div className="font-bold text-blue-400 mt-0.5">{round.weight}%</div>
+                <div className="text-center p-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-[70px]">
+                  <div className="text-[10px] text-slate-400 uppercase font-semibold">Weight</div>
+                  <div className="font-bold text-blue-700 mt-0.5">{round.weight}%</div>
                 </div>
               </div>
             </div>
@@ -549,10 +592,12 @@ export const AssessmentDetail: React.FC = () => {
 
       {/* Candidate Invitations List */}
       <Card className="space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-base font-bold text-white">Dispatched Candidate Invitations</h2>
-            <p className="text-xs text-slate-400">Unique access codes, expiration times, and candidate sitting status.</p>
+            <h2 className="text-base font-bold text-slate-900">Dispatched Candidate Invitations</h2>
+            <p className="text-xs text-slate-500">
+              Unique access codes, expiration times, and candidate sitting status.
+            </p>
           </div>
           <Button
             onClick={() => {
@@ -560,20 +605,21 @@ export const AssessmentDetail: React.FC = () => {
               setIsInviteOpen(true);
             }}
             size="sm"
+            className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-full shadow-xs self-start sm:self-auto"
           >
             <Send className="h-3.5 w-3.5 mr-1" /> Add Invitation
           </Button>
         </div>
 
-        {(!invitations || invitations.length === 0) ? (
+        {!invitations || invitations.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-400 space-y-2">
-            <Users className="h-6 w-6 mx-auto text-slate-500" />
+            <Users className="h-6 w-6 mx-auto text-slate-400" />
             <p>No candidate invitations have been created for this assessment yet.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/80 text-slate-400 border-b border-slate-800 uppercase text-[10px]">
+          <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+            <table className="w-full text-left text-xs min-w-[620px]">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200/80 uppercase text-[10px] font-semibold">
                 <tr>
                   <th className="p-3">Candidate</th>
                   <th className="p-3">Access Code</th>
@@ -583,17 +629,22 @@ export const AssessmentDetail: React.FC = () => {
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-slate-100">
                 {(invitations || []).map((inv: any) => (
-                  <tr key={inv.id} className="hover:bg-slate-800/30">
+                  <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="p-3">
-                      <div className="font-bold text-slate-200">
-                        {inv.candidate?.firstName} {inv.candidate?.lastName}
+                      <div className="font-bold text-slate-900">
+                        {inv.candidateFirstName || inv.candidate?.firstName}{' '}
+                        {inv.candidateLastName || inv.candidate?.lastName}
                       </div>
-                      <div className="text-slate-400 text-[11px]">{inv.candidate?.email}</div>
+                      <div className="text-slate-500 text-[11px]">
+                        {inv.candidateEmail || inv.candidate?.email}
+                      </div>
                     </td>
-                    <td className="p-3 font-mono font-bold text-blue-400">
-                      {inv.accessCode}
+                    <td className="p-3">
+                      <span className="font-mono font-bold text-[#0F392B] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/80 text-[11px]">
+                        {inv.accessCode}
+                      </span>
                     </td>
                     <td className="p-3">
                       <Badge
@@ -612,17 +663,17 @@ export const AssessmentDetail: React.FC = () => {
                         {inv.status}
                       </Badge>
                     </td>
-                    <td className="p-3 font-mono">
+                    <td className="p-3 font-mono text-slate-700">
                       {inv.attemptsUsed} / {inv.maxAttempts}
                     </td>
-                    <td className="p-3 text-slate-400">
+                    <td className="p-3 text-slate-500">
                       {new Date(inv.expiresAt).toLocaleDateString()}
                     </td>
                     <td className="p-3 text-right">
                       {inv.status !== AttemptStatus.REVOKED && (
                         <button
                           onClick={() => handleRevoke(inv.id)}
-                          className="text-rose-400 hover:text-rose-300 font-semibold text-[11px]"
+                          className="text-rose-600 hover:text-rose-700 font-semibold text-[11px] cursor-pointer"
                         >
                           Revoke
                         </button>
@@ -638,16 +689,16 @@ export const AssessmentDetail: React.FC = () => {
 
       {/* Invitation Modal */}
       {isInviteOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200/90 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 text-slate-800 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-base text-white">Generate Candidate Invitation</h3>
-                <p className="text-xs text-slate-400">Dispatches unique invitation URL and access code.</p>
+                <h3 className="font-bold text-base text-slate-900">Generate Candidate Invitation</h3>
+                <p className="text-xs text-slate-500">Dispatches unique invitation URL and access code.</p>
               </div>
               <button
                 onClick={() => setIsInviteOpen(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold"
+                className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg"
               >
                 ×
               </button>
@@ -655,22 +706,25 @@ export const AssessmentDetail: React.FC = () => {
 
             {inviteSuccessData ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
-                  <Check className="h-4 w-4 shrink-0" />
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/90 text-emerald-800 text-xs flex items-center gap-2">
+                  <Check className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>Invitation created successfully for {inviteSuccessData.candidateEmail}!</span>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Unique Candidate URL</label>
+                  <label className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                    Unique Candidate URL
+                  </label>
                   <div className="flex items-center gap-2">
                     <input
                       readOnly
                       value={inviteSuccessData.invitationUrl}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300 font-mono"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono focus:outline-none"
                     />
                     <Button
                       size="sm"
                       onClick={() => copyToClipboard(inviteSuccessData.invitationUrl, 'LINK')}
+                      className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-xl"
                     >
                       {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                     </Button>
@@ -678,29 +732,37 @@ export const AssessmentDetail: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Candidate Access Code</label>
+                  <label className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                    Candidate Access Code
+                  </label>
                   <div className="flex items-center gap-2">
                     <input
                       readOnly
                       value={inviteSuccessData.accessCode}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-blue-400 font-bold font-mono tracking-wider"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-[#0F392B] font-bold font-mono tracking-wider focus:outline-none"
                     />
                     <Button
                       size="sm"
                       onClick={() => copyToClipboard(inviteSuccessData.accessCode, 'CODE')}
+                      className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-xl"
                     >
                       {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                     </Button>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-800 flex justify-end">
-                  <Button onClick={() => setIsInviteOpen(false)}>Done</Button>
+                <div className="pt-3 border-t border-slate-100 flex justify-end">
+                  <Button
+                    onClick={() => setIsInviteOpen(false)}
+                    className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-full px-5"
+                  >
+                    Done
+                  </Button>
                 </div>
               </div>
             ) : (
               <form onSubmit={handleCreateInvitation} className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     label="First Name"
                     required
@@ -752,11 +814,20 @@ export const AssessmentDetail: React.FC = () => {
                   />
                 </div>
 
-                <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => setIsInviteOpen(false)}>
+                <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsInviteOpen(false)}
+                    className="rounded-full"
+                  >
                     Cancel
                   </Button>
-                  <Button type="submit" isLoading={isInviting}>
+                  <Button
+                    type="submit"
+                    isLoading={isInviting}
+                    className="bg-[#0F392B] hover:bg-[#184E3D] text-white rounded-full px-5"
+                  >
                     <Send className="h-3.5 w-3.5 mr-1.5" />
                     Generate Invitation
                   </Button>
