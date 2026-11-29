@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-[#0b0f19] text-slate-100 min-h-screen selection:bg-blue-600 selection:text-white;
+    @apply bg-[#F4F5F7] text-slate-800 min-h-screen selection:bg-[#0F392B] selection:text-white;
   }
 }
 
@@ -14,12 +14,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 3px;
+  background: #CBD5E1;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #94A3B8;
 }

@@ -1,15 +1,18 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
+import { Navbar } from './Navbar';
 
 export const AdminLayout: React.FC = () => {
   return (
-    <div className="min-h-screen bg-[#0b0f19] flex flex-col text-slate-100">
-      <Navbar />
-      <div className="flex flex-1">
-        <Sidebar />
-        <main className="flex-1 p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+    <div className="min-h-screen bg-[#F4F5F7] text-slate-800 flex font-sans antialiased overflow-hidden">
+      {/* Left Sidebar */}
+      <Sidebar />
+
+      {/* Main Content View */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
+        <Navbar />
+        <main className="flex-1 px-4 sm:px-6 md:px-8 lg:px-10 py-6 max-w-[1600px] w-full mx-auto">
           <Outlet />
         </main>
       </div>

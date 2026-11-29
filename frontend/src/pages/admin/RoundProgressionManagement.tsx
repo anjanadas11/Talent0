@@ -18,6 +18,12 @@ import { Badge } from '../../components/ui/Badge';
 import { orchestrationApi, candidateApi } from '../../services/api';
 import { ProctoringTimelineModal } from '../../components/ProctoringTimelineModal';
 
+export const formatRoundTitle = (roundOrder: number, title?: string): string => {
+  if (!title) return `Round ${roundOrder}`;
+  const cleanTitle = title.replace(/^Round\s*\d+\s*[:\-–]\s*/i, '').trim();
+  return `Round ${roundOrder}: ${cleanTitle}`;
+};
+
 export const RoundProgressionManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [candidates, setCandidates] = useState<any[]>([]);
@@ -206,7 +212,7 @@ export const RoundProgressionManagement: React.FC = () => {
                     </span>
                     <span className="text-xs text-slate-400">({pr.attempt?.candidate?.email})</span>
                     <Badge className="bg-purple-500/20 text-purple-400 border border-purple-500/30 text-xs">
-                      Round {pr.roundOrder}: {pr.round?.title}
+                      {formatRoundTitle(pr.roundOrder, pr.round?.title)}
                     </Badge>
                   </div>
                   <div className="text-xs text-slate-400">
@@ -470,7 +476,7 @@ export const RoundProgressionManagement: React.FC = () => {
                             className="bg-slate-900/60 p-2.5 rounded border border-slate-800 text-xs space-y-1"
                           >
                             <div className="flex items-center justify-between font-medium text-slate-300">
-                              <span>Round {rs.roundOrder}: {rs.round?.title}</span>
+                              <span>{formatRoundTitle(rs.roundOrder, rs.round?.title)}</span>
                               <span
                                 className={
                                   rs.status === 'PASSED'
