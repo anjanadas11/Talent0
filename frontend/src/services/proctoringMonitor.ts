@@ -384,26 +384,34 @@ export class ProctoringMonitor {
 
         this.faceAbsentCount = 0;
 
-        // 2. Multiple people in camera
+        // 2. Multiple people in camera (strictly requires horizontal separation > 50px)
         if (validFaces.length > 1) {
-          this.multipleFacesCount++;
-          if (this.multipleFacesCount >= 2) {
-            this.reportIncident(
-              IncidentType.MULTIPLE_FACES,
-              1000,
-              { detectedCount: validFaces.length, detector: 'BlazeFaceNeuralModel' },
-              '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.',
-              IncidentSeverity.HIGH
-            );
+          const f1 = validFaces[0];
+          const f2 = validFaces[1];
+          const c1X = (f1.topLeft[0] + f1.bottomRight[0]) / 2;
+          const c2X = (f2.topLeft[0] + f2.bottomRight[0]) / 2;
+          const horizontalDist = Math.abs(c1X - c2X);
+
+          if (horizontalDist >= 50) {
+            this.multipleFacesCount++;
+            if (this.multipleFacesCount >= 2) {
+              this.reportIncident(
+                IncidentType.MULTIPLE_FACES,
+                1000,
+                { detectedCount: validFaces.length, detector: 'BlazeFaceNeuralModel' },
+                '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.',
+                IncidentSeverity.HIGH
+              );
+            }
+            this.notifyStatusChange({
+              faceDetected: true,
+              isLookingAway: false,
+              multipleFaces: true,
+              faceDetectionState: 'DETECTING',
+              faceDetectionAvailable: true,
+            });
+            return;
           }
-          this.notifyStatusChange({
-            faceDetected: true,
-            isLookingAway: false,
-            multipleFaces: true,
-            faceDetectionState: 'DETECTING',
-            faceDetectionAvailable: true,
-          });
-          return;
         }
 
         this.multipleFacesCount = 0;
@@ -507,12 +515,11 @@ export class ProctoringMonitor {
         if (validFaces.length > 1) {
           const f1 = validFaces[0].boundingBox;
           const f2 = validFaces[1].boundingBox;
-          const centerDist = Math.hypot(
-            f1.x + f1.width / 2 - (f2.x + f2.width / 2),
-            f1.y + f1.height / 2 - (f2.y + f2.height / 2)
+          const horizontalDist = Math.abs(
+            f1.x + f1.width / 2 - (f2.x + f2.width / 2)
           );
 
-          if (centerDist > 55) {
+          if (horizontalDist >= 50) {
             this.multipleFacesCount++;
             if (this.multipleFacesCount >= 2) {
               this.reportIncident(
@@ -743,24 +750,25 @@ export class ProctoringMonitor {
         .sort((a, b) => b.cells - a.cells);
 
       // Check for two distinct separated people in the camera:
-      // Case 1: Two separate valid face blobs with physical distance between their centers (> 50px)
+      // Case 1: Two separate valid face blobs with true horizontal separation across the camera
       let hasTwoSeparateFaceBlobs = false;
       if (validFaceBlobs.length >= 2) {
         const f1 = validFaceBlobs[0];
         const f2 = validFaceBlobs[1];
-        const centerDist = Math.hypot(f1.cx - f2.cx, f1.cy - f2.cy);
-        // Both are significant heads (>= 25 cells each) and physically separated by > 50px
-        if (centerDist > 50 && f2.cells >= 25) {
+        const horizontalDist = Math.abs(f1.cx - f2.cx);
+        // Candidate multiple people MUST be separated horizontally (>= 50px apart).
+        // Blobs with low horizontal separation (< 35px) are simply the candidate's own head and throat/neck!
+        if (horizontalDist >= 50 && f2.cells >= 25) {
           hasTwoSeparateFaceBlobs = true;
         }
       }
 
       // Case 2: Two people sitting with heads touching (forming a single merged giant blob):
-      // A single face never spans > 50% of the entire screen width (width > 160px) while maintaining huge area
+      // Must be horizontally wide (aspectRatio < 0.75, width > 175px) with huge cell area
       let hasGiantMergedTwoPersonBlob = false;
       if (validFaceBlobs.length >= 1) {
         const topBlob = validFaceBlobs[0];
-        if (topBlob.width > width * 0.50 && topBlob.cells >= 140) {
+        if (topBlob.aspectRatio < 0.75 && topBlob.width > 175 && topBlob.cells >= 160) {
           hasGiantMergedTwoPersonBlob = true;
         }
       }
