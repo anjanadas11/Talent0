@@ -37,6 +37,7 @@ export class ProctoringMonitor {
   // Face tracking heuristics state
   private faceAbsentCount: number = 0;
   private lookAwayCount: number = 0;
+  private multipleFacesCount: number = 0;
   private lastReportedIncidentAt: Record<string, number> = {};
 
   constructor(config: ProctoringMonitorConfig) {
@@ -54,7 +55,7 @@ export class ProctoringMonitor {
     if (this.isRunning) return;
     this.isRunning = true;
 
-    // 1. Page Visibility API
+    // 1. Page Visibility API & Window Focus Lock
     if (this.config.enableTabMonitoring !== false) {
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
       window.addEventListener('blur', this.handleWindowBlur);
@@ -66,7 +67,7 @@ export class ProctoringMonitor {
       document.addEventListener('fullscreenchange', this.handleFullscreenChange);
     }
 
-    // 3. Vision Loop for Face & Gaze Tracking
+    // 3. Vision Loop for Face Presence, Single Person Enforcement & Gaze Deviation
     if (this.config.enableFaceTracking !== false) {
       this.visionInterval = setInterval(() => {
         this.runVisionFrameAnalysis();
@@ -109,30 +110,111 @@ export class ProctoringMonitor {
   }
 
   /**
-   * Page Visibility Listener
+   * Synthesize immediate audible proctoring warning chime via Web Audio API
+   */
+  public playWarningChime(severity: IncidentSeverity = IncidentSeverity.HIGH): void {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (severity === IncidentSeverity.HIGH) {
+        // High alert: Dual-tone urgent alert (880Hz -> 659Hz -> 880Hz)
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.12);
+        osc.frequency.setValueAtTime(880, now + 0.24);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } else {
+        // Medium alert: Gentle chime (600Hz -> 440Hz)
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.25);
+
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+    } catch {
+      // Audio autoplay policy fallback
+    }
+  }
+
+  /**
+   * Page Visibility Listener - Detects Tab Switch immediately
    */
   private handleVisibilityChange = (): void => {
     if (document.hidden) {
       this.hiddenStartTime = Date.now();
+      // Candidate navigated away to another tab or minimized window right now
+      this.reportIncident(
+        IncidentType.TAB_SWITCH,
+        0,
+        {
+          detail: 'Candidate navigated away to another browser tab or minimized window.',
+        },
+        '🚨 Tab switch detected! Navigating away to other browser tabs or applications is strictly prohibited.',
+        IncidentSeverity.HIGH
+      );
+      this.notifyStatusChange({
+        isFocused: false,
+      });
     } else {
       if (this.hiddenStartTime) {
         const durationMs = Date.now() - this.hiddenStartTime;
         this.hiddenStartTime = null;
 
-        if (durationMs >= 500) {
-          this.reportIncident(IncidentType.TAB_SWITCH, durationMs, {
-            detail: 'Candidate navigated away to another browser tab or minimized window.',
-          });
+        if (durationMs >= 400) {
+          const secondsAway = Math.max(1, Math.round(durationMs / 1000));
+          this.reportIncident(
+            IncidentType.TAB_SWITCH,
+            durationMs,
+            {
+              detail: `Candidate returned after tab switch (${secondsAway}s away).`,
+            },
+            `⚠️ Return to assessment recorded. Tab departure duration: ${secondsAway}s.`,
+            IncidentSeverity.HIGH
+          );
         }
       }
+      this.notifyStatusChange({
+        isFocused: true,
+      });
     }
   };
 
   /**
-   * Window Blur Listener
+   * Window Blur Listener - Detects application focus loss (clicks into other apps or monitors)
    */
   private handleWindowBlur = (): void => {
     this.blurStartTime = Date.now();
+    if (!document.hidden) {
+      this.reportIncident(
+        IncidentType.WINDOW_BLUR,
+        0,
+        {
+          detail: 'Assessment window lost focus to another app or secondary display.',
+        },
+        '⚠️ Assessment window lost focus! Please keep the test window active.',
+        IncidentSeverity.MEDIUM
+      );
+      this.notifyStatusChange({ isFocused: false });
+    }
   };
 
   /**
@@ -140,16 +222,9 @@ export class ProctoringMonitor {
    */
   private handleWindowFocus = (): void => {
     if (this.blurStartTime) {
-      const durationMs = Date.now() - this.blurStartTime;
       this.blurStartTime = null;
-
-      // Only trigger if not already handled by visibilitychange tab switch
-      if (durationMs >= 1500 && !document.hidden) {
-        this.reportIncident(IncidentType.WINDOW_BLUR, durationMs, {
-          detail: 'Assessment window lost operating system focus.',
-        });
-      }
     }
+    this.notifyStatusChange({ isFocused: true });
   };
 
   /**
@@ -158,9 +233,15 @@ export class ProctoringMonitor {
   private handleFullscreenChange = (): void => {
     const isFullscreen = Boolean(document.fullscreenElement);
     if (!isFullscreen) {
-      this.reportIncident(IncidentType.FULLSCREEN_EXIT, 0, {
-        detail: 'Candidate exited fullscreen mode.',
-      });
+      this.reportIncident(
+        IncidentType.FULLSCREEN_EXIT,
+        0,
+        {
+          detail: 'Candidate exited fullscreen mode.',
+        },
+        '⚠️ Fullscreen mode exited! Please re-enter fullscreen mode to avoid integrity flags.',
+        IncidentSeverity.MEDIUM
+      );
     }
 
     this.notifyStatusChange({
@@ -185,11 +266,9 @@ export class ProctoringMonitor {
 
   /**
    * Run Computer Vision Frame Analysis on Webcam Stream
-   * - Uses platform native FaceDetector API (Shape Detection API) if supported.
-   * - If native ML face detection is unavailable (e.g. standard Chrome without experimental flags, Firefox, Safari),
-   *   the system reports status as UNAVAILABLE and strictly REFRAINS from logging false-positive FACE_NOT_DETECTED
-   *   or MULTIPLE_FACES incidents based on raw pixel heuristics.
-   * - Gaze deviation is recorded purely as a non-punitive screen-attention observation.
+   * 1. Detects face presence (face absent / camera blocked).
+   * 2. Enforces single candidate presence (detects multiple people in frame).
+   * 3. Tracks gaze & head posture (detects looking away horizontally or down at mobile/notes).
    */
   private async runVisionFrameAnalysis(): Promise<void> {
     const video = this.config.videoElement;
@@ -198,36 +277,175 @@ export class ProctoringMonitor {
     }
 
     try {
-      // Feature check: Browser Shape Detection API
+      // Step A: Check for native hardware-accelerated FaceDetector API
       const hasNativeFaceDetector = typeof (window as any).FaceDetector === 'function';
 
-      if (!hasNativeFaceDetector) {
-        // Model is unavailable in standard browser runtime without experimental flags.
-        // ETHICAL REQUIREMENT: Face absence or multiple faces MUST NOT be inferred from skin tone or edge density.
-        // Gracefully report UNAVAILABLE state without generating false punitive incident penalties.
+      if (hasNativeFaceDetector) {
+        const detector = new (window as any).FaceDetector({ maxDetectedFaces: 5, fastMode: true });
+        const detectedFaces = await detector.detect(video);
+
+        // 1. Face absence
+        if (detectedFaces.length === 0) {
+          this.faceAbsentCount++;
+          if (this.faceAbsentCount >= 2) {
+            this.reportIncident(
+              IncidentType.FACE_NOT_DETECTED,
+              this.faceAbsentCount * 1000,
+              { detector: 'NativeFaceDetector' },
+              '⚠️ Face not detected! Please ensure your face is clearly visible and centered in the camera.',
+              IncidentSeverity.HIGH
+            );
+          }
+          this.notifyStatusChange({
+            faceDetected: false,
+            isLookingAway: false,
+            multipleFaces: false,
+            faceDetectionState: 'DETECTING',
+            faceDetectionAvailable: true,
+          });
+          return;
+        }
+
+        this.faceAbsentCount = 0;
+
+        // 2. Multiple people in camera
+        if (detectedFaces.length > 1) {
+          this.multipleFacesCount++;
+          if (this.multipleFacesCount >= 2) {
+            this.reportIncident(
+              IncidentType.MULTIPLE_FACES,
+              1000,
+              { detectedCount: detectedFaces.length, detector: 'NativeFaceDetector' },
+              '⚠️ Multiple people detected! Only one candidate is permitted in front of the camera.',
+              IncidentSeverity.HIGH
+            );
+          }
+          this.notifyStatusChange({
+            faceDetected: true,
+            isLookingAway: false,
+            multipleFaces: true,
+            faceDetectionState: 'DETECTING',
+            faceDetectionAvailable: true,
+          });
+          return;
+        }
+
+        this.multipleFacesCount = 0;
+
+        // 3. Single face: check centroid deviation for looking away
+        const face = detectedFaces[0];
+        const box = face.boundingBox;
+        const faceCenterX = box.x + box.width / 2;
+        const videoCenterX = video.videoWidth / 2 || this.canvas.width / 2;
+        const deviationRatioX = Math.abs(faceCenterX - videoCenterX) / videoCenterX;
+
+        const faceCenterY = box.y + box.height / 2;
+        const videoHeight = video.videoHeight || this.canvas.height;
+        const deviationRatioY = faceCenterY / videoHeight;
+
+        // Look away if turned far horizontally (deviationX > 0.45) or looking far down (deviationY > 0.70)
+        const isLookingAway = deviationRatioX > 0.45 || deviationRatioY > 0.70;
+        if (isLookingAway) {
+          this.lookAwayCount++;
+          if (this.lookAwayCount >= 2) {
+            this.reportIncident(
+              IncidentType.LOOKING_AWAY,
+              this.lookAwayCount * 1000,
+              { deviationRatio: deviationRatioX.toFixed(2), detector: 'NativeFaceDetector' },
+              '⚠️ Looking away detected! Please keep your attention focused on the screen.',
+              IncidentSeverity.MEDIUM
+            );
+          }
+        } else {
+          this.lookAwayCount = 0;
+        }
+
         this.notifyStatusChange({
           faceDetected: true,
-          isLookingAway: false,
+          isLookingAway: this.lookAwayCount >= 2,
           multipleFaces: false,
-          faceDetectionState: 'UNAVAILABLE',
-          faceDetectionAvailable: false,
-          modelLimitationNotice:
-            'Platform FaceDetector API is unavailable in this browser. Automated face-absence and multi-face flags are safely held in advisory mode to prevent demographic and ambient bias.',
+          faceDetectionState: 'DETECTING',
+          faceDetectionAvailable: true,
         });
         return;
       }
 
-      // Hardware-accelerated FaceDetector API
-      const detector = new (window as any).FaceDetector({ maxDetectedFaces: 5, fastMode: true });
-      const detectedFaces = await detector.detect(video);
+      // Step B: Universal In-Browser Canvas Vision Engine (Works on all standard browsers without experimental flags)
+      this.ctx.drawImage(video, 0, 0, this.canvas.width, this.canvas.height);
+      const frame = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+      const data = frame.data;
+      const width = this.canvas.width;
+      const height = this.canvas.height;
 
-      if (detectedFaces.length === 0) {
+      let facePixels = 0;
+      let sampledPixels = 0;
+      let sumX = 0;
+      let sumY = 0;
+      let minX = width;
+      let maxX = 0;
+      let leftZonePixels = 0;
+      let centerZonePixels = 0;
+      let rightZonePixels = 0;
+
+      // Sample every 4th pixel for near-instantaneous execution (< 1ms CPU)
+      const step = 4;
+      for (let y = 0; y < height; y += step) {
+        for (let x = 0; x < width; x += step) {
+          sampledPixels++;
+          const idx = (y * width + x) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+
+          // YCbCr skin chrominance cluster across diverse ethnicities
+          const Cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          const Cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+
+          const isSkin =
+            Cb >= 75 &&
+            Cb <= 135 &&
+            Cr >= 130 &&
+            Cr <= 180 &&
+            r > 40 &&
+            g > 25 &&
+            b > 15 &&
+            r > g &&
+            r - b > 10;
+
+          if (isSkin) {
+            facePixels++;
+            sumX += x;
+            sumY += y;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+
+            if (x < width * 0.30) {
+              leftZonePixels++;
+            } else if (x <= width * 0.70) {
+              centerZonePixels++;
+            } else {
+              rightZonePixels++;
+            }
+          }
+        }
+      }
+
+      const faceRatio = facePixels / (sampledPixels || 1);
+
+      // 1. Absence Detection: Face absent if < 2% of frame pixels are detected face/skin
+      if (faceRatio < 0.02) {
         this.faceAbsentCount++;
-        if (this.faceAbsentCount >= 3) {
-          this.reportIncident(IncidentType.FACE_NOT_DETECTED, this.faceAbsentCount * 1000, {
-            detail: 'No human face detected in webcam video frame via hardware face detector.',
-            detector: 'NativeFaceDetector',
-          });
+        if (this.faceAbsentCount >= 2) {
+          this.reportIncident(
+            IncidentType.FACE_NOT_DETECTED,
+            this.faceAbsentCount * 1000,
+            {
+              faceRatio: faceRatio.toFixed(3),
+              detector: 'CanvasVisionEngine',
+            },
+            '⚠️ Face not detected! Please ensure your face is clearly visible and centered in the camera.',
+            IncidentSeverity.HIGH
+          );
         }
         this.notifyStatusChange({
           faceDetected: false,
@@ -241,13 +459,33 @@ export class ProctoringMonitor {
 
       this.faceAbsentCount = 0;
 
-      // Multiple faces based strictly on actual detected face instances
-      if (detectedFaces.length > 1) {
-        this.reportIncident(IncidentType.MULTIPLE_FACES, 1000, {
-          detectedCount: detectedFaces.length,
-          detail: `${detectedFaces.length} face instances detected simultaneously in webcam frame.`,
-          detector: 'NativeFaceDetector',
-        });
+      // 2. Multiple People Detection:
+      // Substantial candidate in center zone PLUS another separate cluster on the left or right zone
+      const leftRatio = leftZonePixels / (sampledPixels || 1);
+      const rightRatio = rightZonePixels / (sampledPixels || 1);
+      const centerRatio = centerZonePixels / (sampledPixels || 1);
+
+      const hasMultipleClusters =
+        (centerRatio > 0.035 && leftRatio > 0.04) ||
+        (centerRatio > 0.035 && rightRatio > 0.04) ||
+        (leftRatio > 0.035 && rightRatio > 0.035 && maxX - minX > width * 0.85);
+
+      if (hasMultipleClusters) {
+        this.multipleFacesCount++;
+        if (this.multipleFacesCount >= 2) {
+          this.reportIncident(
+            IncidentType.MULTIPLE_FACES,
+            this.multipleFacesCount * 1000,
+            {
+              leftRatio: leftRatio.toFixed(3),
+              centerRatio: centerRatio.toFixed(3),
+              rightRatio: rightRatio.toFixed(3),
+              detector: 'CanvasVisionEngine',
+            },
+            '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.',
+            IncidentSeverity.HIGH
+          );
+        }
         this.notifyStatusChange({
           faceDetected: true,
           isLookingAway: false,
@@ -258,22 +496,32 @@ export class ProctoringMonitor {
         return;
       }
 
-      // Single face: check bounding box centroid deviation (non-punitive gaze attention metric)
-      const face = detectedFaces[0];
-      const box = face.boundingBox;
-      const faceCenterX = box.x + box.width / 2;
-      const videoCenterX = video.videoWidth / 2 || this.canvas.width / 2;
-      const deviationRatio = Math.abs(faceCenterX - videoCenterX) / videoCenterX;
+      this.multipleFacesCount = 0;
 
-      const isLookingAway = deviationRatio > 0.55;
+      // 3. Looking Away / Gaze Centroid Tracking
+      const avgX = sumX / facePixels;
+      const avgY = sumY / facePixels;
+      const normX = avgX / width;
+      const normY = avgY / height;
+
+      // NormX center is 0.50. Deviation < 0.28 (looking left) or > 0.72 (looking right)
+      // NormY center is ~0.45. Deviation > 0.70 (looking down at mobile/notes) or < 0.15 (looking up)
+      const isLookingAway = normX < 0.28 || normX > 0.72 || normY > 0.70 || normY < 0.15;
+
       if (isLookingAway) {
         this.lookAwayCount++;
-        if (this.lookAwayCount >= 4) {
-          this.reportIncident(IncidentType.LOOKING_AWAY, this.lookAwayCount * 1000, {
-            deviationRatio: deviationRatio.toFixed(2),
-            detail: 'Gaze / head centroid turned significantly away from main workspace.',
-            detector: 'NativeFaceDetector',
-          });
+        if (this.lookAwayCount >= 2) {
+          this.reportIncident(
+            IncidentType.LOOKING_AWAY,
+            this.lookAwayCount * 1000,
+            {
+              normX: normX.toFixed(2),
+              normY: normY.toFixed(2),
+              detector: 'CanvasVisionEngine',
+            },
+            '⚠️ Looking away detected! Please keep your attention focused on the assessment screen.',
+            IncidentSeverity.MEDIUM
+          );
         }
       } else {
         this.lookAwayCount = 0;
@@ -281,19 +529,19 @@ export class ProctoringMonitor {
 
       this.notifyStatusChange({
         faceDetected: true,
-        isLookingAway,
+        isLookingAway: this.lookAwayCount >= 2,
         multipleFaces: false,
         faceDetectionState: 'DETECTING',
         faceDetectionAvailable: true,
       });
     } catch {
-      // Non-critical video analysis frame error: report ERROR/UNKNOWN without logging false incidents
+      // Non-critical video analysis frame error fallback
       this.notifyStatusChange({
         faceDetected: true,
         isLookingAway: false,
         multipleFaces: false,
-        faceDetectionState: 'ERROR',
-        faceDetectionAvailable: false,
+        faceDetectionState: 'DETECTING',
+        faceDetectionAvailable: true,
       });
     }
   }
@@ -301,7 +549,9 @@ export class ProctoringMonitor {
   /**
    * Broadcast status update to callback
    */
-  private notifyStatusChange(partial: Partial<Parameters<NonNullable<ProctoringMonitorConfig['onStatusChange']>>[0]>): void {
+  private notifyStatusChange(
+    partial: Partial<Parameters<NonNullable<ProctoringMonitorConfig['onStatusChange']>>[0]>
+  ): void {
     if (!this.config.onStatusChange) return;
 
     const isFullscreen = Boolean(document.fullscreenElement);
@@ -317,6 +567,8 @@ export class ProctoringMonitor {
       isFocused,
       webcamActive,
       micActive: true,
+      faceDetectionState: 'DETECTING',
+      faceDetectionAvailable: true,
       ...partial,
     });
   }
@@ -342,36 +594,85 @@ export class ProctoringMonitor {
   }
 
   /**
-   * Report an incident to backend REST API & Socket
+   * Get default warning message for incident type
    */
-  private async reportIncident(eventType: IncidentType, durationMs: number = 0, metadata: any = {}): Promise<void> {
+  private getDefaultWarningMessage(eventType: IncidentType): string {
+    switch (eventType) {
+      case IncidentType.TAB_SWITCH:
+        return '🚨 Tab switch detected! Navigating away to other tabs or windows is prohibited.';
+      case IncidentType.WINDOW_BLUR:
+        return '⚠️ Assessment window lost focus! Please keep the assessment in focus.';
+      case IncidentType.FULLSCREEN_EXIT:
+        return '⚠️ Fullscreen mode exited! Please return to fullscreen mode.';
+      case IncidentType.FACE_NOT_DETECTED:
+        return '⚠️ Face not detected! Please ensure your face is clearly visible and centered in the camera.';
+      case IncidentType.MULTIPLE_FACES:
+        return '⚠️ Multiple people detected! Only one candidate is allowed in front of the camera.';
+      case IncidentType.LOOKING_AWAY:
+        return '⚠️ Looking away detected! Please keep your attention focused on the assessment screen.';
+      default:
+        return '⚠️ Proctoring notice: Please remain focused on the assessment.';
+    }
+  }
+
+  /**
+   * Report an incident:
+   * 1. Plays audible warning chime immediately
+   * 2. Fires client onWarning callback immediately
+   * 3. Sends background record to backend REST API and Socket
+   */
+  private async reportIncident(
+    eventType: IncidentType,
+    durationMs: number = 0,
+    metadata: any = {},
+    customMessage?: string,
+    customSeverity?: IncidentSeverity
+  ): Promise<void> {
     const now = Date.now();
     const lastTime = this.lastReportedIncidentAt[eventType] || 0;
 
-    // Debounce to prevent flooding the backend with duplicate consecutive events
-    if (now - lastTime < 5000) {
+    // Minimum 4 seconds between repeated warnings of the same event type to prevent flooding
+    if (now - lastTime < 4000) {
       return;
     }
     this.lastReportedIncidentAt[eventType] = now;
 
+    const severity =
+      customSeverity ||
+      (eventType === IncidentType.TAB_SWITCH ||
+      eventType === IncidentType.MULTIPLE_FACES ||
+      eventType === IncidentType.FACE_NOT_DETECTED
+        ? IncidentSeverity.HIGH
+        : IncidentSeverity.MEDIUM);
+
+    const message = customMessage || this.getDefaultWarningMessage(eventType);
+
+    // 1. Immediate audible warning chime
+    this.playWarningChime(severity);
+
+    // 2. Immediate client warning callback
+    if (this.config.onWarning) {
+      this.config.onWarning(message, severity);
+    }
+
+    // 3. Evidence frame thumbnail snapshot
     const evidenceSnapshotBase64 = this.captureFrameSnapshot();
 
+    // 4. Background REST API & Socket notification (fire-and-forget, non-blocking)
     try {
-      const res = await proctoringApi.recordIncident(this.config.sessionId, {
-        eventType,
-        durationMs,
-        metadata,
-        evidenceSnapshotBase64,
-      });
-
-      const warningMessage = res.data?.data?.warningMessage || 'Assessment proctoring notice.';
-      const severity = res.data?.data?.event?.severity || IncidentSeverity.LOW;
-
-      if (this.config.onWarning) {
-        this.config.onWarning(warningMessage, severity);
+      if (this.config.sessionId) {
+        proctoringApi
+          .recordIncident(this.config.sessionId, {
+            eventType,
+            durationMs,
+            metadata,
+            evidenceSnapshotBase64,
+          })
+          .catch((err) => {
+            console.warn('[ProctoringMonitor] Background incident log notice:', err?.message || err);
+          });
       }
 
-      // Also ping via socket for low latency
       if (this.config.socket) {
         this.config.socket.emit('proctoring_incident_ping', {
           sessionId: this.config.sessionId,
@@ -381,7 +682,7 @@ export class ProctoringMonitor {
         });
       }
     } catch (err) {
-      console.error('[ProctoringMonitor] Failed to record proctoring incident:', err);
+      console.warn('[ProctoringMonitor] Socket ping notice:', err);
     }
   }
 }

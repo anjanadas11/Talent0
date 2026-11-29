@@ -238,6 +238,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
     severity: string;
     timestamp: number;
   } | null>(null);
+  const [proctorStrikes, setProctorStrikes] = useState<number>(0);
 
   // Initialize Camera & Transparent Proctoring Monitor
   useEffect(() => {
@@ -271,6 +272,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             sessionId,
             videoElement: videoRef.current,
             onWarning: (msg, sev) => {
+              setProctorStrikes((prev) => prev + 1);
               setProctorWarning({ message: msg, severity: sev, timestamp: Date.now() });
             },
             onStatusChange: (newStatus) => {
@@ -287,6 +289,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             sessionId,
             enableFaceTracking: false,
             onWarning: (msg, sev) => {
+              setProctorStrikes((prev) => prev + 1);
               setProctorWarning({ message: msg, severity: sev, timestamp: Date.now() });
             },
             onStatusChange: (newStatus) => {
@@ -888,6 +891,19 @@ export const CandidateInterviewWorkspace: React.FC = () => {
             />
             <span className="text-slate-400">{autosaveStatus} {lastSavedTime ? `(${lastSavedTime})` : ''}</span>
           </div>
+
+          {/* Proctoring Integrity Status Badge */}
+          {proctorStrikes > 0 ? (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-rose-950/40 border-rose-500/50 text-rose-300 text-xs font-semibold animate-pulse">
+              <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
+              <span>{proctorStrikes} Warning{proctorStrikes > 1 ? 's' : ''}</span>
+            </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-emerald-950/30 border-emerald-500/30 text-emerald-300 text-xs font-medium">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Proctoring Active</span>
+            </div>
+          )}
 
           {/* Timer Display */}
           <div
@@ -1593,6 +1609,7 @@ export const CandidateInterviewWorkspace: React.FC = () => {
         isMonitoring={true}
         status={proctorStatus}
         warning={proctorWarning}
+        strikesCount={proctorStrikes}
         onRequestFullscreen={handleRequestFullscreen}
       />
     </div>
