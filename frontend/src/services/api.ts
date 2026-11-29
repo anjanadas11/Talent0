@@ -20,9 +20,33 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-// Response interceptor: handle 401 refresh / logout
+// Response interceptor: handle static preview SPA rewrites & 401 refresh / logout
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // If the server returned an HTML document (e.g. <!DOCTYPE html> from SPA fallback rewrite on static hosting like Vercel)
+    // when a JSON API response was expected:
+    if (
+      typeof response.data === 'string' &&
+      (response.data.trim().startsWith('<!DOCTYPE') ||
+        response.data.trim().startsWith('<html') ||
+        response.data.trim().startsWith('<!doctype'))
+    ) {
+      const error = new AxiosError(
+        'Static host SPA rewrite intercepted API route',
+        'ERR_STATIC_SPA_REWRITE',
+        response.config,
+        response.request,
+        {
+          ...response,
+          status: 404,
+          statusText: 'Not Found',
+          data: { error: 'API route not hosted on static preview' },
+        }
+      );
+      return Promise.reject(error);
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 

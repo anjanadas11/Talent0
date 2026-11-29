@@ -52,11 +52,12 @@ export const AssessmentDetail: React.FC = () => {
         assessmentApi.getById(id),
         invitationApi.listForAssessment(id),
       ]);
-      setAssessment(resAssessment.data.data);
-      setInvitations(resInvitations.data.data);
+      setAssessment(resAssessment.data?.data || null);
+      setInvitations(Array.isArray(resInvitations.data?.data) ? resInvitations.data.data : []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load assessment';
       setError(msg);
+      setInvitations([]);
     } finally {
       setIsLoading(false);
     }
@@ -251,7 +252,7 @@ export const AssessmentDetail: React.FC = () => {
 
         <Card className="p-4">
           <span className="text-[10px] uppercase font-bold text-slate-400">Candidates Invited</span>
-          <div className="text-2xl font-extrabold text-white mt-1">{invitations.length}</div>
+          <div className="text-2xl font-extrabold text-white mt-1">{(invitations || []).length}</div>
           <span className="text-xs text-slate-400">Active access tokens</span>
         </Card>
 
@@ -346,7 +347,7 @@ export const AssessmentDetail: React.FC = () => {
           </Button>
         </div>
 
-        {invitations.length === 0 ? (
+        {(!invitations || invitations.length === 0) ? (
           <div className="p-8 text-center text-xs text-slate-400 space-y-2">
             <Users className="h-6 w-6 mx-auto text-slate-500" />
             <p>No candidate invitations have been created for this assessment yet.</p>
@@ -365,7 +366,7 @@ export const AssessmentDetail: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80">
-                {invitations.map((inv: any) => (
+                {(invitations || []).map((inv: any) => (
                   <tr key={inv.id} className="hover:bg-slate-800/30">
                     <td className="p-3">
                       <div className="font-bold text-slate-200">

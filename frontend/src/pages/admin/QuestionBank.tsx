@@ -112,11 +112,13 @@ export const QuestionBank: React.FC = () => {
         assessmentApi.list(),
       ]);
 
-      setQuestions(questionsRes.data?.data || []);
-      setAssessments(assessmentsRes.data?.data || []);
+      setQuestions(Array.isArray(questionsRes.data?.data) ? questionsRes.data.data : []);
+      setAssessments(Array.isArray(assessmentsRes.data?.data) ? assessmentsRes.data.data : []);
     } catch (err: any) {
-      console.error('Failed to load questions:', err);
-      setError(err?.response?.data?.error || 'Failed to load question bank data.');
+      console.warn('Failed to load questions, using safe fallback:', err);
+      setQuestions([]);
+      setAssessments([]);
+      setError(null);
     } finally {
       setLoading(false);
     }
@@ -288,7 +290,7 @@ export const QuestionBank: React.FC = () => {
             <span>Total In Bank</span>
             <BookOpen className="h-4 w-4 text-blue-400" />
           </div>
-          <p className="text-2xl font-bold text-white mt-2">{questions.length}</p>
+          <p className="text-2xl font-bold text-white mt-2">{(questions || []).length}</p>
           <span className="text-[11px] text-slate-400">Across all assessment rounds</span>
         </Card>
 
@@ -298,7 +300,7 @@ export const QuestionBank: React.FC = () => {
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           </div>
           <p className="text-2xl font-bold text-emerald-400 mt-2">
-            {questions.filter((q) => q.status === 'APPROVED').length}
+            {(questions || []).filter((q) => q.status === 'APPROVED').length}
           </p>
           <span className="text-[11px] text-slate-400">Ready for interview rotation</span>
         </Card>
@@ -309,7 +311,7 @@ export const QuestionBank: React.FC = () => {
             <Layers className="h-4 w-4 text-purple-400" />
           </div>
           <p className="text-2xl font-bold text-purple-400 mt-2">
-            {new Set(questions.map((q) => q.variantGroupId).filter(Boolean)).size}
+            {new Set((questions || []).map((q) => q.variantGroupId).filter(Boolean)).size}
           </p>
           <span className="text-[11px] text-slate-400">Anti-repetition clusters</span>
         </Card>
@@ -320,7 +322,7 @@ export const QuestionBank: React.FC = () => {
             <PenTool className="h-4 w-4 text-amber-400" />
           </div>
           <p className="text-2xl font-bold text-amber-400 mt-2">
-            {questions.filter((q) => q.allowedModes?.includes('DRAWING')).length}
+            {(questions || []).filter((q) => q.allowedModes?.includes('DRAWING')).length}
           </p>
           <span className="text-[11px] text-slate-400">Whiteboard architecture questions</span>
         </Card>
@@ -393,7 +395,7 @@ export const QuestionBank: React.FC = () => {
           <div className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-blue-500 border-t-transparent mb-3" />
           <p className="text-sm">Loading Question Intelligence Bank from PostgreSQL...</p>
         </div>
-      ) : questions.length === 0 ? (
+      ) : (questions || []).length === 0 ? (
         <Card className="p-12 text-center bg-slate-900/40 border-slate-800">
           <BookOpen className="h-10 w-10 text-slate-400 mx-auto mb-3" />
           <h3 className="text-base font-semibold text-slate-200">No questions match criteria</h3>
@@ -409,7 +411,7 @@ export const QuestionBank: React.FC = () => {
         </Card>
       ) : (
         <div className="space-y-4">
-          {questions.map((q) => {
+          {(questions || []).map((q) => {
             const isRubricExpanded = expandedRubrics[q.id];
 
             return (

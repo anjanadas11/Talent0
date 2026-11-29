@@ -83,14 +83,14 @@ export const CompetencyMatrix: React.FC<CompetencyMatrixProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/80">
-            {competencies.length === 0 ? (
+            {(!competencies || competencies.length === 0) ? (
               <tr>
                 <td colSpan={7} className="py-8 text-center text-slate-500 italic">
                   No evaluated competencies recorded for this candidate attempt.
                 </td>
               </tr>
             ) : (
-              competencies.map((comp, idx) => {
+              (competencies || []).map((comp, idx) => {
                 const percentage = Math.round((comp.score / (comp.maxScore || 100)) * 100);
                 return (
                   <tr key={comp.id || idx} className="hover:bg-slate-800/40 transition-colors">

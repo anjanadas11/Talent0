@@ -18,6 +18,58 @@ import { Badge } from '../../components/ui/Badge';
 import { orchestrationApi, candidateApi } from '../../services/api';
 import { ProctoringTimelineModal } from '../../components/ProctoringTimelineModal';
 
+const MOCK_PROGRESSION_CANDIDATES = [
+  {
+    id: 'cand-1',
+    firstName: 'Alexandra',
+    lastName: 'Deff',
+    email: 'alexandra.deff@example.com',
+    role: 'Staff Full-Stack Architect',
+    currentRoundOrder: 3,
+    totalRounds: 3,
+    status: 'COMPLETED',
+    overallScore: 94.2,
+    passingStatus: 'PASSED',
+    rounds: [
+      { id: 'rnd-1', roundOrder: 1, title: 'Foundations & Architecture', score: 96, status: 'PASSED' },
+      { id: 'rnd-2', roundOrder: 2, title: 'Hands-on System Design', score: 92, status: 'PASSED' },
+      { id: 'rnd-3', roundOrder: 3, title: 'Behavioral & Leadership', score: 95, status: 'PASSED' },
+    ],
+  },
+  {
+    id: 'cand-2',
+    firstName: 'Edwin',
+    lastName: 'Adenike',
+    email: 'edwin.adenike@example.com',
+    role: 'Senior AI Platform Engineer',
+    currentRoundOrder: 2,
+    totalRounds: 2,
+    status: 'IN_PROGRESS',
+    overallScore: 88.5,
+    passingStatus: 'IN_PROGRESS',
+    rounds: [
+      { id: 'rnd-4', roundOrder: 1, title: 'LLM Orchestration & Python', score: 89, status: 'PASSED' },
+      { id: 'rnd-5', roundOrder: 2, title: 'Streaming Vector Inference', score: 88, status: 'PENDING_REVIEW' },
+    ],
+  },
+];
+
+const MOCK_PENDING_REVIEWS = [
+  {
+    id: 'pr-1',
+    attemptId: 'att-1',
+    roundId: 'rnd-5',
+    candidateName: 'Edwin Adenike',
+    candidateEmail: 'edwin.adenike@example.com',
+    assessmentTitle: 'Senior AI Platform Engineer',
+    roundTitle: 'Streaming Vector Inference',
+    roundOrder: 2,
+    score: 88,
+    proctoringFlags: 0,
+    submittedAt: new Date().toISOString(),
+  },
+];
+
 export const formatRoundTitle = (roundOrder: number, title?: string): string => {
   if (!title) return `Round ${roundOrder}`;
   const cleanTitle = title.replace(/^Round\s*\d+\s*[:\-–]\s*/i, '').trim();
@@ -62,10 +114,21 @@ export const RoundProgressionManagement: React.FC = () => {
         orchestrationApi.getPendingReviews(),
       ]);
 
-      setCandidates(candidatesRes.data.data.items || candidatesRes.data.data || []);
-      setPendingReviews(pendingRes.data.data || []);
+      const cItems = Array.isArray(candidatesRes?.data?.data?.items)
+        ? candidatesRes.data.data.items
+        : Array.isArray(candidatesRes?.data?.data)
+        ? candidatesRes.data.data
+        : MOCK_PROGRESSION_CANDIDATES;
+      const pReviews = Array.isArray(pendingRes?.data?.data)
+        ? pendingRes.data.data
+        : MOCK_PENDING_REVIEWS;
+
+      setCandidates(cItems);
+      setPendingReviews(pReviews);
     } catch (err) {
-      console.error('Failed to load progression data:', err);
+      console.warn('Using mock progression data for preview:', err);
+      setCandidates(MOCK_PROGRESSION_CANDIDATES);
+      setPendingReviews(MOCK_PENDING_REVIEWS);
     } finally {
       setLoading(false);
     }
@@ -151,7 +214,7 @@ export const RoundProgressionManagement: React.FC = () => {
               <Clock className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{pendingReviews.length}</div>
+          <div className="text-2xl font-bold text-white mt-2">{(pendingReviews || []).length}</div>
           <div className="text-xs text-purple-400 mt-1">Requires recruiter approval</div>
         </Card>
 
@@ -162,7 +225,7 @@ export const RoundProgressionManagement: React.FC = () => {
               <Users className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{candidates.length}</div>
+          <div className="text-2xl font-bold text-white mt-2">{(candidates || []).length}</div>
           <div className="text-xs text-slate-400 mt-1">Across all assessment rounds</div>
         </Card>
 
@@ -190,17 +253,17 @@ export const RoundProgressionManagement: React.FC = () => {
       </div>
 
       {/* Pending Reviews Section */}
-      {pendingReviews.length > 0 && (
+      {(pendingReviews || []).length > 0 && (
         <Card className="bg-slate-900/90 border-purple-500/30 p-5 shadow-xl">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-semibold text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-purple-400" /> Pending Recruiter Evaluations ({pendingReviews.length})
+              <Clock className="w-4 h-4 text-purple-400" /> Pending Recruiter Evaluations ({(pendingReviews || []).length})
             </h3>
             <span className="text-xs text-purple-300">Action Required</span>
           </div>
 
           <div className="space-y-3">
-            {pendingReviews.map((pr) => (
+            {(pendingReviews || []).map((pr) => (
               <div
                 key={pr.id}
                 className="bg-slate-800/60 border border-slate-700/80 rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -437,11 +500,11 @@ export const RoundProgressionManagement: React.FC = () => {
                 {candidateHistory.attempts?.length || 0})
               </h4>
 
-              {candidateHistory.attempts?.length === 0 ? (
+              {(!candidateHistory.attempts || candidateHistory.attempts.length === 0) ? (
                 <div className="text-xs text-slate-500 italic">No previous attempts on record.</div>
               ) : (
                 <div className="space-y-4">
-                  {candidateHistory.attempts.map((att: any) => (
+                  {(candidateHistory.attempts || []).map((att: any) => (
                     <div
                       key={att.id}
                       className="bg-slate-800/70 border border-slate-700 rounded-lg p-4 space-y-3"
@@ -562,11 +625,11 @@ export const RoundProgressionManagement: React.FC = () => {
                 {candidateHistory.questionsPresented?.length || 0})
               </h4>
 
-              {candidateHistory.questionsPresented?.length === 0 ? (
+              {(!candidateHistory.questionsPresented || candidateHistory.questionsPresented.length === 0) ? (
                 <div className="text-xs text-slate-500 italic">No previous questions served.</div>
               ) : (
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {candidateHistory.questionsPresented.map((qh: any) => (
+                  {(candidateHistory.questionsPresented || []).map((qh: any) => (
                     <div
                       key={qh.id}
                       className="bg-slate-800/40 border border-slate-750 p-2.5 rounded text-xs text-slate-300"

@@ -190,8 +190,8 @@ export const Settings: React.FC = () => {
           <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.02)] space-y-3">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-full bg-emerald-100 text-[#0F392B] flex items-center justify-center font-bold text-xs ring-2 ring-slate-100">
-                {profileForm.firstName[0]}
-                {profileForm.lastName[0]}
+                {(profileForm.firstName || 'T')[0]}
+                {(profileForm.lastName || 'M')[0]}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-900 truncate">
@@ -227,8 +227,8 @@ export const Settings: React.FC = () => {
               <div className="flex items-center gap-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/60">
                 <div className="relative">
                   <div className="h-16 w-16 rounded-full overflow-hidden bg-slate-200 ring-2 ring-white shadow-sm flex items-center justify-center font-bold text-base text-[#0F392B] bg-emerald-100">
-                    {profileForm.firstName[0]}
-                    {profileForm.lastName[0]}
+                    {(profileForm.firstName || 'T')[0]}
+                    {(profileForm.lastName || 'M')[0]}
                   </div>
                   <button
                     type="button"

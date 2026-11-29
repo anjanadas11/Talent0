@@ -149,12 +149,12 @@ export const CandidateIntelligenceProfile: React.FC = () => {
     );
   }
 
-  const keyStrengths = profile.keyStrengths || [];
-  const skillGaps = profile.skillGaps || [];
-  const recommendations = profile.recommendations || [];
-  const roundScores = profile.roundScores || [];
-  const competencyItems: CompetencyScoreItem[] = Object.values(profile.competencyBreakdown || {});
-  const latestDecision = profile.latestDecision;
+  const keyStrengths = profile?.keyStrengths || [];
+  const skillGaps = profile?.skillGaps || [];
+  const recommendations = profile?.recommendations || [];
+  const roundScores = profile?.roundScores || [];
+  const competencyItems: CompetencyScoreItem[] = Object.values(profile?.competencyBreakdown || {});
+  const latestDecision = profile?.latestDecision;
 
   return (
     <div className="space-y-6 pb-12">

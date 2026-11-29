@@ -53,8 +53,8 @@ export const Navbar: React.FC = () => {
           <div className="h-10 w-10 rounded-full overflow-hidden bg-slate-200 ring-2 ring-white shadow-sm shrink-0 flex items-center justify-center text-xs font-bold text-slate-700">
             {user ? (
               <span className="bg-emerald-100 text-[#0F392B] w-full h-full flex items-center justify-center font-bold text-xs">
-                {user.firstName[0]}
-                {user.lastName[0]}
+                {(user.firstName || 'T')[0]}
+                {(user.lastName || 'M')[0]}
               </span>
             ) : (
               <img
@@ -66,7 +66,7 @@ export const Navbar: React.FC = () => {
           </div>
           <div className="hidden sm:block text-left">
             <p className="text-xs font-bold text-slate-900 leading-tight">
-              {user ? `${user.firstName} ${user.lastName}` : 'Totok Michael'}
+              {user ? `${user.firstName || 'Totok'} ${user.lastName || 'Michael'}` : 'Totok Michael'}
             </p>
             <p className="text-[11px] text-slate-400 font-normal leading-tight mt-0.5">
               {user?.email || 'tmichael20@mail.com'}

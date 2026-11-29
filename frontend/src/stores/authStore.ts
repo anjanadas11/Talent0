@@ -61,16 +61,18 @@ export const useAuthStore = create<AuthState>((set) => {
       try {
         set({ isLoading: true });
         const res = await api.get('/auth/me');
-        const { user, organization } = res.data.data;
-        localStorage.setItem('talento_user', JSON.stringify(user));
-        if (organization) localStorage.setItem('talento_org', JSON.stringify(organization));
+        if (res?.data?.data?.user) {
+          const { user, organization } = res.data.data;
+          localStorage.setItem('talento_user', JSON.stringify(user));
+          if (organization) localStorage.setItem('talento_org', JSON.stringify(organization));
 
-        set({
-          user,
-          organization,
-          isAuthenticated: true,
-          isLoading: false,
-        });
+          set({
+            user,
+            organization,
+            isAuthenticated: true,
+            isLoading: false,
+          });
+        }
       } catch {
         set({ isLoading: false });
       }

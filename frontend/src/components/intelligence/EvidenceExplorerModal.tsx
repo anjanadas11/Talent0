@@ -62,12 +62,12 @@ export const EvidenceExplorerModal: React.FC<EvidenceExplorerModalProps> = ({
         </div>
 
         {/* Round Switcher */}
-        {rounds.length > 0 && (
+        {(rounds || []).length > 0 && (
           <div className="flex items-center gap-2 py-3 border-b border-slate-800/80 shrink-0 overflow-x-auto">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider mr-2">
               Rounds:
             </span>
-            {rounds.map((rnd: any, rIdx: number) => (
+            {(rounds || []).map((rnd: any, rIdx: number) => (
               <button
                 key={rnd.roundId || rIdx}
                 onClick={() => {
@@ -91,14 +91,14 @@ export const EvidenceExplorerModal: React.FC<EvidenceExplorerModalProps> = ({
           {/* Question List Sidebar */}
           <div className="md:col-span-4 border-r border-slate-800/80 pr-3 overflow-y-auto space-y-2">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-              Presented Questions ({questions.length})
+              Presented Questions ({(questions || []).length})
             </span>
-            {questions.length === 0 ? (
+            {(!questions || questions.length === 0) ? (
               <div className="text-xs text-slate-500 italic p-4 text-center">
                 No questions recorded for this round.
               </div>
             ) : (
-              questions.map((q: any, qIdx: number) => (
+              (questions || []).map((q: any, qIdx: number) => (
                 <div
                   key={q.questionId || qIdx}
                   onClick={() => setSelectedQuestionIdx(qIdx)}
